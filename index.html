@@ -4097,7 +4097,11 @@ function imprimirCatalogoDespacho() {
   const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   const hoy = new Date();
   const tituloMes = meses[hoy.getMonth()] + ' ' + hoy.getFullYear();
-  const pesos = n => '$ ' + Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pesos = n => {
+    const valor = Number(n || 0);
+    if (!valor) return '';
+    return '$ ' + valor.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
 
   const fila = (nro, nombre, p, destacado) => `
     <tr style="${destacado ? 'background:#fff7ed;font-weight:700;' : ''}">
