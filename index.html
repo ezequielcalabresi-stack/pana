@@ -759,9 +759,12 @@
       <div class="bg-white p-4 rounded-xl shadow border space-y-4">
         <div class="flex justify-between items-center">
           <h2 class="text-base font-bold text-gray-800">📋 Catálogo Despacho</h2>
-          <button onclick="imprimirCatalogoDespacho()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-sm shadow hover:bg-blue-700">
-            🖨️ Imprimir Catálogo Despacho
-          </button>
+          <div class="text-right">
+            <button onclick="imprimirCatalogoDespacho()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-sm shadow hover:bg-blue-700">
+              🖨️ Imprimir Catálogo Despacho
+            </button>
+            <p class="text-[10px] text-gray-500 mt-1 max-w-xs">En la hoja A4 salen primero los marcados como Arriba, en el orden indicado, y después el resto alfabético.</p>
+          </div>
         </div>
         
         <!-- Ajuste Masivo Protegido -->
@@ -807,6 +810,7 @@
                 <tr class="bg-amber-100 text-amber-950 border-b">
                   <th class="p-2 w-12 text-center">Nº</th>
                   <th class="p-2">Producto</th>
+                  <th class="p-2 text-center">Arriba</th>
                   <th class="p-2">Precio Mostrador ($)</th>
                   <th class="p-2">Re-Venta / Reparto ($)</th>
                   <th class="p-2">Unidad o 1/4 ($)</th>
@@ -3765,7 +3769,7 @@ function fusionarProductosDesdeRemoto(valRemoto, valorLocal) {
     const loc = local[nombre];
     const remoto = fusionados[nombre];
     if (!loc || typeof loc !== 'object' || !remoto || typeof remoto !== 'object') return;
-    ['mostrador', 'reparto', 'unOcuarto'].forEach(campo => {
+    ['mostrador', 'reparto', 'unOcuarto', 'destacado', 'ordenDestacado'].forEach(campo => {
       if (cambioProductoReciente(nombre, campo)) fusionados[nombre][campo] = loc[campo];
     });
   });
@@ -4055,64 +4059,96 @@ function imprimirReparto() {
 
   window.print();
 }
+function marcarProductoDestacado(nombre, marcado) {
+  if (!dbProductos[nombre]) return;
+  if (marcado) {
+    const ordenes = Object.values(dbProductos).map(p => Number(p && p.ordenDestacado) || 0);
+    dbProductos[nombre].destacado = true;
+    if (!dbProductos[nombre].ordenDestacado) dbProductos[nombre].ordenDestacado = Math.max(0, ...ordenes) + 1;
+  } else {
+    dbProductos[nombre].destacado = false;
+    delete dbProductos[nombre].ordenDestacado;
+  }
+  marcarCambioProducto(nombre, 'destacado');
+  marcarCambioProducto(nombre, 'ordenDestacado');
+  localStorage.setItem('db_productos', JSON.stringify(dbProductos));
+  guardarNodoProducto(nombre, dbProductos[nombre]);
+  renderizarTablaCatalogo();
+}
+
+function cambiarOrdenDestacado(nombre, valor) {
+  if (!dbProductos[nombre]) return;
+  const n = parseInt(valor, 10);
+  dbProductos[nombre].destacado = true;
+  dbProductos[nombre].ordenDestacado = isNaN(n) || n < 1 ? 1 : n;
+  marcarCambioProducto(nombre, 'ordenDestacado');
+  localStorage.setItem('db_productos', JSON.stringify(dbProductos));
+  guardarNodoProducto(nombre, dbProductos[nombre]);
+}
+
 function imprimirCatalogoDespacho() {
-      let contenidoImpresion = `
-        <html>
-          <head>
-            <title>Catálogo de Despacho</title>
-            <style>
-              body { font-family: Arial, sans-serif; padding: 20px; color: #333; }
-              h2 { text-align: center; color: #333; margin-bottom: 5px; }
-              .fecha { text-align: center; font-size: 12px; color: #666; margin-bottom: 20px; }
-              table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-              th, td { border: 1px solid #ccc; padding: 8px 12px; text-align: left; font-size: 13px; }
-              th { background-color: #f4f4f4; }
-              .text-right { text-align: right; }
-            </style>
-          </head>
-          <body>
-            <h2>Catálogo General de Despacho</h2>
-            <div class="fecha">Generado el: ${new Date().toLocaleDateString()}</div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Producto</th>
-                  <th class="text-right">Precio Mostrador ($)</th>
-                  <th class="text-right">Re-Venta / Reparto ($)</th>
-                  <th class="text-right">Unidad o 1/4 ($)</th>
-                </tr>
-              </thead>
-              <tbody>
-      `;
+  const lista = Object.entries(dbProductos || {}).filter(([, p]) => p && typeof p === 'object');
+  const destacados = lista
+    .filter(([, p]) => p.destacado)
+    .sort((a, b) => (Number(a[1].ordenDestacado) || 9999) - (Number(b[1].ordenDestacado) || 9999) || a[0].localeCompare(b[0], 'es'));
+  const resto = lista
+    .filter(([, p]) => !p.destacado)
+    .sort((a, b) => a[0].localeCompare(b[0], 'es'));
+  const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const hoy = new Date();
+  const tituloMes = meses[hoy.getMonth()] + ' ' + hoy.getFullYear();
+  const pesos = n => '$ ' + Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-      for (let id in dbProductos) {
-        const p = dbProductos[id];
-        contenidoImpresion += `
-          <tr>
-            <td>${p.nombre || id}</td>
-            <td class="text-right">$ ${p.mostrador || 0}</td>
-            <td class="text-right">$ ${p.reparto || 0}</td>
-            <td class="text-right">$ ${p.unOcuarto || 0}</td>
+  const fila = (nro, nombre, p, destacado) => `
+    <tr style="${destacado ? 'background:#fff7ed;font-weight:700;' : ''}">
+      <td style="text-align:center;width:36px;">${nro}</td>
+      <td>${textoHtml(nombre)}</td>
+      <td style="text-align:right;white-space:nowrap;">${pesos(p.mostrador)}</td>
+      <td style="text-align:right;white-space:nowrap;">${pesos(p.reparto)}</td>
+      <td style="text-align:right;white-space:nowrap;">${pesos(p.unOcuarto)}</td>
+    </tr>`;
+
+  let nro = 0;
+  let filas = destacados.map(([nombre, p]) => fila(++nro, nombre, p, true)).join('');
+  if (destacados.length && resto.length) {
+    filas += '<tr><td colspan="5" style="height:16px;border:none !important;background:#fff;"></td></tr>';
+  }
+  filas += resto.map(([nombre, p]) => fila(++nro, nombre, p, false)).join('');
+
+  const areaImp = document.getElementById('area-impresion');
+  areaImp.innerHTML = `
+    <style>
+      @page { size: A4 portrait; margin: 10mm; }
+      #area-impresion { padding: 0 !important; }
+      #area-impresion table.lista-precios { width: 100%; border-collapse: collapse; }
+      #area-impresion table.lista-precios th,
+      #area-impresion table.lista-precios td { border: 1px solid #1f2937; padding: 3px 6px; font-size: 11px; }
+      #area-impresion table.lista-precios thead { display: table-header-group; }
+      #area-impresion table.lista-precios tr { break-inside: avoid; page-break-inside: avoid; }
+    </style>
+    <div style="font-family: Arial, sans-serif; color: #111827;">
+      <div style="background:#f4a261;border:1.5px solid #9a3412;text-align:center;padding:6px 8px;">
+        <div style="font-size:16px;font-weight:800;letter-spacing:0.5px;">PANADERIA LA CASA DEL PAN</div>
+      </div>
+      <div style="border:1.5px solid #9a3412;border-top:none;text-align:center;padding:4px 8px;font-size:13px;font-weight:700;">
+        Lista de Precios sugeridos ${tituloMes}
+      </div>
+      <table class="lista-precios" style="margin-top:8px;">
+        <thead>
+          <tr style="background:#fdba74;">
+            <th style="width:36px;text-align:center;">Nº</th>
+            <th style="text-align:left;">Producto</th>
+            <th style="text-align:right;">Precio Mostrador</th>
+            <th style="text-align:right;">Reparto</th>
+            <th style="text-align:right;">Unidad o 1/4</th>
           </tr>
-        `;
-      }
-
-      contenidoImpresion += `
-              </tbody>
-            </table>
-          </body>
-        </html>
-      `;
-
-      const ventanaImpresion = window.open('', '_blank', 'width=800,height=600');
-      ventanaImpresion.document.write(contenidoImpresion);
-      ventanaImpresion.document.close();
-      ventanaImpresion.focus();
-      setTimeout(() => {
-        ventanaImpresion.print();
-        ventanaImpresion.close();
-      }, 300);
-    }
+        </thead>
+        <tbody>${filas}</tbody>
+      </table>
+    </div>
+  `;
+  window.print();
+}
 function imprimirListadoProductos() {
       let contenidoImpresion = `
         <html>
@@ -6589,7 +6625,7 @@ function verificarCierreAutomaticoGlobal() {
         if (busqueda && !nombre.toLowerCase().includes(busqueda)) return;
         nroFila += 1;
         const tr = document.createElement('tr'); 
-        tr.className = "border-b hover:bg-gray-50";
+        tr.className = p.destacado ? "border-b bg-amber-50 hover:bg-amber-100" : "border-b hover:bg-gray-50";
         
         const mostradorFmt = Number(p.mostrador || 0).toLocaleString('es-AR', { minimumFractionDigits: 0 });
         const repartoFmt = Number(p.reparto || 0).toLocaleString('es-AR', { minimumFractionDigits: 0 });
@@ -6600,6 +6636,12 @@ function verificarCierreAutomaticoGlobal() {
         tr.innerHTML = `
           <td class="p-2 text-center font-bold text-gray-500">${nroFila}</td>
           <td class="p-2 font-bold">${nombreHtml}</td>
+          <td class="p-2 text-center whitespace-nowrap">
+            <input type="checkbox" ${p.destacado ? 'checked' : ''} ${estadoDisabled} title="Mostrar arriba en la impresión"
+              onchange="marcarProductoDestacado('${nombreJs}', this.checked)">
+            ${p.destacado ? `<input type="number" min="1" value="${Number(p.ordenDestacado) || ''}" ${estadoDisabled} title="Orden en la parte de arriba"
+              onchange="cambiarOrdenDestacado('${nombreJs}', this.value)" class="border rounded w-12 text-center text-xs ml-1 p-1">` : ''}
+          </td>
           <td class="p-2">
             <div class="flex items-center gap-1">
               <span>$</span>
