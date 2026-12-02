@@ -798,13 +798,14 @@
         <!-- Listado Despacho -->
         <div>
           <div class="flex justify-between items-center mb-3">
-            <h3 class="text-xs font-bold text-gray-600">Listado Catálogo Despacho</h3>
+            <h3 class="text-xs font-bold text-gray-600">Listado Catálogo Despacho <span id="catalogo-cantidad" class="text-amber-800"></span></h3>
             <input type="text" id="buscar-producto" onkeyup="filtrarTablaPrecios()" placeholder="🔍 Buscar..." class="border rounded p-1 text-xs w-48">
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs md:text-sm" id="tabla-catalogo-main">
               <thead>
                 <tr class="bg-amber-100 text-amber-950 border-b">
+                  <th class="p-2 w-12 text-center">Nº</th>
                   <th class="p-2">Producto</th>
                   <th class="p-2">Precio Mostrador ($)</th>
                   <th class="p-2">Re-Venta / Reparto ($)</th>
@@ -1302,6 +1303,7 @@
     var dbPanificados = {};
     var dbPedidos48 = {};
     var dbProductos = {};
+    var productosCambioReciente = {};
     var dbInsumos = {};
     var dbRepartos = {};
     var dbRecurrentesExcluidos = {};
@@ -1918,6 +1920,8 @@ function cargarDB(key, fallback) {
           } else if (key === 'db_panificados' && typeof valRemoto === 'object') {
             // El catálogo de panificados es único: manda la base, no la copia de cada teléfono
             valorLocal = valRemoto;
+          } else if (key === 'db_productos' && typeof valRemoto === 'object' && !Array.isArray(valRemoto)) {
+            valorLocal = fusionarProductosDesdeRemoto(valRemoto, valorLocal);
           } else if (key === 'db_clientes' && typeof valRemoto === 'object' && !Array.isArray(valRemoto)) {
             const fusionados = {};
             Object.keys(valRemoto).forEach(k => {
@@ -3726,11 +3730,84 @@ function marcarPedidoCobrado(pedidoId, medioPago) {
   if (typeof renderizarTablaClientes === 'function') renderizarTablaClientes();
   if (clienteSeleccionadoId && typeof renderizarTablaHistorialCliente === 'function') renderizarTablaHistorialCliente();
 }
+function nombreSeguroFirebase(nombre) {
+  return String(nombre || '')
+    .replace(/\//g, '⁄')
+    .replace(/\./g, '．')
+    .replace(/#/g, '＃')
+    .replace(/\$/g, '＄')
+    .replace(/\[/g, '［')
+    .replace(/\]/g, '］')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim();
+}
+
+function marcarCambioProducto(nombre, campo) {
+  if (!productosCambioReciente) productosCambioReciente = {};
+  productosCambioReciente[nombre + '|' + campo] = Date.now();
+}
+
+function cambioProductoReciente(nombre, campo) {
+  if (!productosCambioReciente) return false;
+  const ts = productosCambioReciente[nombre + '|' + campo] || 0;
+  return Date.now() - ts < 8000;
+}
+
+function fusionarProductosDesdeRemoto(valRemoto, valorLocal) {
+  const fusionados = JSON.parse(JSON.stringify(valRemoto || {}));
+  const local = (valorLocal && typeof valorLocal === 'object' && !Array.isArray(valorLocal)) ? valorLocal : {};
+
+  Object.keys(fusionados).forEach(nombre => {
+    if (cambioProductoReciente(nombre, 'baja')) {
+      delete fusionados[nombre];
+      return;
+    }
+    const loc = local[nombre];
+    const remoto = fusionados[nombre];
+    if (!loc || typeof loc !== 'object' || !remoto || typeof remoto !== 'object') return;
+    ['mostrador', 'reparto', 'unOcuarto'].forEach(campo => {
+      if (cambioProductoReciente(nombre, campo)) fusionados[nombre][campo] = loc[campo];
+    });
+  });
+
+  Object.keys(local).forEach(nombre => {
+    if (!fusionados[nombre] && cambioProductoReciente(nombre, 'alta') && !cambioProductoReciente(nombre, 'baja')) {
+      fusionados[nombre] = local[nombre];
+    }
+  });
+  return fusionados;
+}
+
+function guardarNodoProducto(nombre, datos) {
+  if (!rtdb) return;
+  try {
+    const ref = rtdb.ref('db_productos').child(nombre);
+    const op = datos === null ? ref.remove() : ref.set(datos);
+    op.catch(err => console.warn('Error al guardar producto:', err));
+  } catch (err) {
+    console.warn('Error al guardar producto:', err);
+    alert('No se pudo guardar "' + nombre + '" en la base.');
+  }
+}
+
  function guardarDB(key, valor) {
+      if (key === 'db_productos' && valor && typeof valor === 'object' && !Array.isArray(valor)) {
+        Object.keys(valor).forEach(nombre => {
+          const seguro = nombreSeguroFirebase(nombre);
+          if (!seguro) { delete valor[nombre]; return; }
+          if (seguro !== nombre) {
+            if (!valor[seguro]) valor[seguro] = valor[nombre];
+            delete valor[nombre];
+          }
+        });
+      }
       localStorage.setItem(key, JSON.stringify(valor));
       if (rtdb) {
-        // Guardado seguro que nunca corrompe estructuras enteras
-        rtdb.ref(key).set(valor).catch(err => console.warn("Error al guardar en la nube:", err));
+        try {
+          rtdb.ref(key).set(valor).catch(err => console.warn("Error al guardar en la nube:", err));
+        } catch (err) {
+          console.warn("Error al guardar en la nube:", err);
+        }
       }
     }
 
@@ -6498,6 +6575,7 @@ function verificarCierreAutomaticoGlobal() {
       const tbody = document.getElementById('tabla-catalogo-precios'); 
       if (!tbody) return; 
       tbody.innerHTML = '';
+      if (!dbProductos || typeof dbProductos !== 'object' || Array.isArray(dbProductos)) dbProductos = {};
       
       const busqueda = (document.getElementById('buscar-producto')?.value || '').toLowerCase();
       
@@ -6505,22 +6583,28 @@ function verificarCierreAutomaticoGlobal() {
       const esAdmin = verificarEsAdmin();
       const estadoDisabled = esAdmin ? '' : 'disabled style="background-color: #f3f4f6; cursor: not-allowed;"';
 
-      Object.entries(dbProductos).sort((a,b) => a[0].localeCompare(b[0])).forEach(([nombre, p]) => {
+      let nroFila = 0;
+      Object.entries(dbProductos).sort((a,b) => a[0].localeCompare(b[0], 'es')).forEach(([nombre, p]) => {
+        if (!p || typeof p !== 'object') return;
         if (busqueda && !nombre.toLowerCase().includes(busqueda)) return;
+        nroFila += 1;
         const tr = document.createElement('tr'); 
         tr.className = "border-b hover:bg-gray-50";
         
         const mostradorFmt = Number(p.mostrador || 0).toLocaleString('es-AR', { minimumFractionDigits: 0 });
         const repartoFmt = Number(p.reparto || 0).toLocaleString('es-AR', { minimumFractionDigits: 0 });
         const unOcuartoFmt = Number(p.unOcuarto || 0).toLocaleString('es-AR', { minimumFractionDigits: 0 });
+        const nombreHtml = textoHtml(nombre);
+        const nombreJs = textoJs(nombre);
 
         tr.innerHTML = `
-          <td class="p-2 font-bold">${nombre}</td>
+          <td class="p-2 text-center font-bold text-gray-500">${nroFila}</td>
+          <td class="p-2 font-bold">${nombreHtml}</td>
           <td class="p-2">
             <div class="flex items-center gap-1">
               <span>$</span>
               <input type="text" value="${mostradorFmt}" ${estadoDisabled} 
-                onchange="actualizarProductoDirecto('${nombre}', 'mostrador', this)" 
+                onchange="actualizarProductoDirecto('${nombreJs}', 'mostrador', this)" 
                 class="border p-1 rounded w-28 font-bold text-sm">
             </div>
           </td>
@@ -6528,7 +6612,7 @@ function verificarCierreAutomaticoGlobal() {
             <div class="flex items-center gap-1">
               <span>$</span>
               <input type="text" value="${repartoFmt}" ${estadoDisabled} 
-                onchange="actualizarProductoDirecto('${nombre}', 'reparto', this)" 
+                onchange="actualizarProductoDirecto('${nombreJs}', 'reparto', this)" 
                 class="border p-1 rounded w-28 font-bold text-amber-900 text-sm">
             </div>
           </td>
@@ -6536,16 +6620,18 @@ function verificarCierreAutomaticoGlobal() {
             <div class="flex items-center gap-1">
               <span>$</span>
               <input type="text" value="${unOcuartoFmt}" ${estadoDisabled} 
-                onchange="actualizarProductoDirecto('${nombre}', 'unOcuarto', this)" 
+                onchange="actualizarProductoDirecto('${nombreJs}', 'unOcuarto', this)" 
                 class="border p-1 rounded w-28 font-bold text-sm">
             </div>
           </td>
           <td class="p-2 text-center">
-            ${esAdmin ? `<button onclick="eliminarProductoCatalogo('${nombre}')" class="text-xs bg-red-600 text-white px-2 py-1 rounded font-bold hover:bg-red-700 shadow">✕</button>` : '<span class="text-gray-400 text-xs">Lectura</span>'}
+            ${esAdmin ? `<button type="button" onclick="eliminarProductoCatalogo('${nombreJs}')" class="text-xs bg-red-600 text-white px-2 py-1 rounded font-bold hover:bg-red-700 shadow">✕</button>` : '<span class="text-gray-400 text-xs">Lectura</span>'}
           </td>
         `;
         tbody.appendChild(tr);
       });
+      const cantidad = document.getElementById('catalogo-cantidad');
+      if (cantidad) cantidad.textContent = '(' + nroFila + ')';
     }
 
     function limpiarValorMoneda(valorStr) {
@@ -6560,7 +6646,9 @@ function verificarCierreAutomaticoGlobal() {
       
       if (dbProductos[nombre]) {
         dbProductos[nombre][campo] = valorNumerico;
-        guardarDB('db_productos', dbProductos);
+        marcarCambioProducto(nombre, campo);
+        localStorage.setItem('db_productos', JSON.stringify(dbProductos));
+        guardarNodoProducto(nombre, dbProductos[nombre]);
         inputElement.value = valorNumerico.toLocaleString('es-AR', { minimumFractionDigits: 0 });
         const fila = inputElement.closest('tr');
         if (fila) {
@@ -6579,15 +6667,19 @@ function verificarCierreAutomaticoGlobal() {
     function filtrarTablaPrecios() { renderizarTablaCatalogo(); }
 
     function agregarNuevoProducto() {
-      const nombre = document.getElementById('nuevo-prod-nombre').value.trim();
+      const crudo = document.getElementById('nuevo-prod-nombre').value.trim();
+      const nombre = nombreSeguroFirebase(crudo);
       const mostrador = parseFloat(document.getElementById('nuevo-prod-mostrador').value) || 0;
       const reparto = parseFloat(document.getElementById('nuevo-prod-reparto').value) || 0;
       const unOcuarto = parseFloat(document.getElementById('nuevo-prod-unOcuarto').value) || 0;
 
       if (!nombre) { alert("Ingrese el nombre del producto."); return; }
+      if (!dbProductos || typeof dbProductos !== 'object' || Array.isArray(dbProductos)) dbProductos = {};
       
       dbProductos[nombre] = { mostrador, reparto, unOcuarto };
-      guardarDB('db_productos', dbProductos);
+      marcarCambioProducto(nombre, 'alta');
+      localStorage.setItem('db_productos', JSON.stringify(dbProductos));
+      guardarNodoProducto(nombre, dbProductos[nombre]);
       renderizarTablaCatalogo(); 
       cargarSelectorDespachoReparto(); 
       cargarSelectorProductosRecurrentes();
@@ -6596,12 +6688,17 @@ function verificarCierreAutomaticoGlobal() {
       document.getElementById('nuevo-prod-mostrador').value = '';
       document.getElementById('nuevo-prod-reparto').value = ''; 
       document.getElementById('nuevo-prod-unOcuarto').value = '';
+      if (nombre !== crudo) {
+        alert('El nombre tenía una barra (/) u otro signo que la base no acepta. Se guardó igual, adaptando ese signo.');
+      }
     }
 
     function eliminarProductoCatalogo(nombre) {
       if(confirm(`¿Desea eliminar el producto "${nombre}" del catálogo?`)) { 
-        delete dbProductos[nombre]; 
-        guardarDB('db_productos', dbProductos); 
+        delete dbProductos[nombre];
+        marcarCambioProducto(nombre, 'baja');
+        localStorage.setItem('db_productos', JSON.stringify(dbProductos));
+        guardarNodoProducto(nombre, null);
         renderizarTablaCatalogo(); 
         cargarSelectorDespachoReparto(); 
         cargarSelectorProductosRecurrentes(); 
@@ -6938,6 +7035,10 @@ function textoHtml(valor) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function textoJs(valor) {
+  return String(valor ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' ');
 }
 
 function renderizarTablaCateringCuadra() {
