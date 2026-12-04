@@ -99,6 +99,7 @@
     <button onclick="verPestaña('proveedores')" id="btn-proveedores" class="flex-1 py-3 px-2 text-center tab-inactive whitespace-nowrap">🏭 Proveedores / Facturas</button>
     <button onclick="verPestaña('stock')" id="btn-stock" class="flex-1 py-3 px-2 text-center tab-inactive whitespace-nowrap">📦 Control de Stock</button>
     <button onclick="verPestaña('caja')" id="btn-caja" class="flex-1 py-3 px-2 text-center tab-inactive whitespace-nowrap">💰 Cajas y Reportes</button>
+    <button onclick="verPestaña('analisis')" id="btn-analisis" class="flex-1 py-3 px-2 text-center tab-inactive whitespace-nowrap">📊 Análisis</button>
     <button onclick="verPestaña('precios')" id="btn-precios" class="flex-1 py-3 px-2 text-center tab-inactive whitespace-nowrap">⚙️ Catálogo Despacho</button>
     <button onclick="verPestaña('usuarios')" id="btn-usuarios" class="flex-1 py-3 px-2 text-center tab-inactive whitespace-nowrap">🔐 Usuarios y Backups</button>
   </nav>
@@ -823,6 +824,42 @@
         </div>
       </div>
     </section>
+
+    <!-- ANÁLISIS -->
+    <section id="sec-analisis" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-xl shadow border space-y-3">
+        <h2 class="text-base font-bold text-gray-800">📊 Análisis del negocio</h2>
+        <p class="text-[11px] text-gray-500">Los ingresos salen de las cajas y de los pedidos. Los gastos de proveedores salen de las facturas. Sueldos, alquileres, impuestos y otros los cargás acá para este período: no se guardan en la base.</p>
+        <div class="flex flex-wrap items-end gap-2">
+          <label class="text-xs font-bold text-gray-600">Desde
+            <input type="date" id="analisis-desde" class="block border rounded p-1.5 text-sm font-bold mt-1">
+          </label>
+          <label class="text-xs font-bold text-gray-600">Hasta
+            <input type="date" id="analisis-hasta" class="block border rounded p-1.5 text-sm font-bold mt-1">
+          </label>
+          <label class="text-xs font-bold text-gray-600">O un mes entero
+            <input type="month" id="analisis-mes" onchange="aplicarMesAnalisis()" class="block border rounded p-1.5 text-sm font-bold mt-1">
+          </label>
+          <button type="button" onclick="renderizarAnalisis()" class="bg-amber-800 text-white font-bold px-4 py-2 rounded text-sm shadow hover:bg-amber-900">Ver análisis</button>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <label class="text-xs font-bold text-gray-600">Sueldos
+            <input type="text" id="analisis-sueldos" inputmode="decimal" placeholder="0" onchange="renderizarAnalisis()" class="block border rounded p-1.5 text-sm font-bold mt-1 w-full">
+          </label>
+          <label class="text-xs font-bold text-gray-600">Alquileres
+            <input type="text" id="analisis-alquileres" inputmode="decimal" placeholder="0" onchange="renderizarAnalisis()" class="block border rounded p-1.5 text-sm font-bold mt-1 w-full">
+          </label>
+          <label class="text-xs font-bold text-gray-600">Impuestos
+            <input type="text" id="analisis-impuestos" inputmode="decimal" placeholder="0" onchange="renderizarAnalisis()" class="block border rounded p-1.5 text-sm font-bold mt-1 w-full">
+          </label>
+          <label class="text-xs font-bold text-gray-600">Otros gastos
+            <input type="text" id="analisis-otros" inputmode="decimal" placeholder="0" onchange="renderizarAnalisis()" class="block border rounded p-1.5 text-sm font-bold mt-1 w-full">
+          </label>
+        </div>
+      </div>
+      <div id="analisis-resultado" class="space-y-4"></div>
+    </section>
+
     <!-- 8. USUARIOS Y BACKUPS -->
     <section id="sec-usuarios" class="hidden space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -956,6 +993,7 @@
             <label><input type="checkbox" class="chk-pestana" value="proveedores"> 🏭 Proveedores / Facturas</label>
             <label><input type="checkbox" class="chk-pestana" value="stock"> 📦 Control de Stock</label>
             <label><input type="checkbox" class="chk-pestana" value="caja"> 💰 Cajas y Reportes</label>
+            <label><input type="checkbox" class="chk-pestana" value="analisis"> 📊 Análisis</label>
             <label><input type="checkbox" class="chk-pestana" value="precios"> ⚙️ Catálogo Despacho</label>
             <label><input type="checkbox" class="chk-pestana" value="usuarios"> 🔐 Usuarios y Backups</label>
           </div>
@@ -1525,8 +1563,9 @@
 // ✅ Hacemos que nazca directamente con la regla de las 15:00 hs
     let fechaCuadraActiva = obtenerFechaDestinoPorHora();
 
+    const PESTANAS_APP = ['reparto', 'hoja-ruta', 'cuadra', 'clientes', 'proveedores', 'stock', 'caja', 'analisis', 'precios', 'usuarios'];
     const PERMISOS_ROLES = {
-      admin: { nombre: "Administrador / Dueño", pestanas: ['reparto', 'hoja-ruta', 'cuadra', 'clientes', 'proveedores', 'stock', 'caja', 'precios', 'usuarios'] },
+      admin: { nombre: "Administrador / Dueño", pestanas: ['reparto', 'hoja-ruta', 'cuadra', 'clientes', 'proveedores', 'stock', 'caja', 'analisis', 'precios', 'usuarios'] },
       mostrador: { nombre: "Encargado Mostrador", pestanas: ['reparto', 'hoja-ruta', 'cuadra', 'clientes', 'proveedores', 'stock', 'caja', 'precios'] },
       repartidor: { nombre: "Repartidor", pestanas: ['reparto', 'hoja-ruta', 'cuadra', 'clientes'] },
       produccion: { nombre: "Producción / Cuadra", pestanas: ['cuadra', 'stock'] }
@@ -3109,8 +3148,9 @@ function aplicarRestriccionesEspigaUI() {
 function renderizarMenuNavegacion() {
       const usr = dbUsuarios[usuarioActivoId];
       if (!usr) return;
-      let permisos = usr.pestanas || PERMISOS_ROLES[usr.rol]?.pestanas || [];
-      const lista = ['reparto', 'hoja-ruta', 'cuadra', 'clientes', 'proveedores', 'stock', 'caja', 'precios', 'usuarios'];
+      let permisos = (usr.pestanas || PERMISOS_ROLES[usr.rol]?.pestanas || []).slice();
+      if (usr.rol === 'admin' && !permisos.includes('analisis')) permisos.push('analisis');
+      const lista = PESTANAS_APP;
 
       if (usr.sucursal === 'espiga' && usr.rol !== 'admin' && !usr.pestanas) {
         permisos = ['reparto', 'hoja-ruta', 'cuadra', 'caja'];
@@ -3132,7 +3172,7 @@ function renderizarMenuNavegacion() {
     }
 
     function verPestaña(idPestaña) {
-      const lista = ['reparto', 'hoja-ruta', 'cuadra', 'clientes', 'proveedores', 'stock', 'caja', 'precios', 'usuarios'];
+      const lista = PESTANAS_APP;
       lista.forEach(p => {
         const btn = document.getElementById(`btn-${p}`);
         const sec = document.getElementById(`sec-${p}`);
@@ -3149,6 +3189,10 @@ function renderizarMenuNavegacion() {
         cargarCajasHoyUI();
         renderizarTablaEgresosHoy();
         renderizarReportesMensuales();
+      }
+      if (idPestaña === 'analisis') {
+        asegurarRangoAnalisis();
+        renderizarAnalisis();
       }
       if (idPestaña === 'reparto') {
         cargarSelectorPanificadosReparto();
@@ -6309,6 +6353,369 @@ function verificarCierreAutomaticoGlobal() {
       cerrarModalEditarCajaAdmin();
       renderizarReportesMensuales();
       alert("¡Montos corregidos con éxito!");
+    }
+
+    function asegurarRangoAnalisis() {
+      const desde = document.getElementById('analisis-desde');
+      const hasta = document.getElementById('analisis-hasta');
+      const mes = document.getElementById('analisis-mes');
+      const hoy = obtenerFechaHoyLocal();
+      if (hasta && !hasta.value) hasta.value = hoy;
+      if (desde && !desde.value) desde.value = hoy.slice(0, 8) + '01';
+      if (mes && !mes.value) mes.value = hoy.slice(0, 7);
+    }
+
+    function aplicarMesAnalisis() {
+      const mes = document.getElementById('analisis-mes')?.value;
+      if (!mes || !mes.includes('-')) return;
+      const partes = mes.split('-');
+      const anio = Number(partes[0]);
+      const numeroMes = Number(partes[1]);
+      const ultimo = new Date(anio, numeroMes, 0).getDate();
+      document.getElementById('analisis-desde').value = mes + '-01';
+      document.getElementById('analisis-hasta').value = mes + '-' + String(ultimo).padStart(2, '0');
+      renderizarAnalisis();
+    }
+
+    function sumarDiasISO(fechaStr, dias) {
+      const partes = String(fechaStr || '').split('-').map(Number);
+      const fecha = new Date(partes[0], (partes[1] || 1) - 1, partes[2] || 1);
+      fecha.setDate(fecha.getDate() + dias);
+      return fechaLocalISO(fecha);
+    }
+
+    function diasEntreInclusive(desde, hasta) {
+      const a = desde.split('-').map(Number);
+      const b = hasta.split('-').map(Number);
+      const t1 = new Date(a[0], a[1] - 1, a[2]).getTime();
+      const t2 = new Date(b[0], b[1] - 1, b[2]).getTime();
+      return Math.round((t2 - t1) / 86400000) + 1;
+    }
+
+    function cadaFechaAnalisis(desde, hasta, fn) {
+      let fecha = desde;
+      let guardia = 0;
+      while (fecha && fecha <= hasta && guardia < 800) {
+        fn(fecha);
+        fecha = sumarDiasISO(fecha, 1);
+        guardia += 1;
+      }
+    }
+
+    function esPedidoPanificado(pedido) {
+      if (!pedido || pedido.origen === 'despacho') return false;
+      if (pedido.origen === 'principal' || pedido.origen === 'cuadra' || pedido.origen === 'catering-mostrador') return true;
+      if (dbPanificados && dbPanificados[pedido.producto]) return true;
+      if (dbPedidos48 && dbPedidos48[pedido.producto]) return true;
+      return false;
+    }
+
+    function ingresosCajaDelDia(fecha) {
+      const caja = (dbCajasDiarias && dbCajasDiarias[fecha]) || {};
+      const turno = (bloque, momento) => {
+        const datos = bloque && bloque[momento];
+        if (!datos) return 0;
+        return (Number(datos.efectivo) || 0) + (Number(datos.digital) || 0);
+      };
+      const alem = turno(caja.alem, 'manana') + turno(caja.alem, 'tarde');
+      const espiga = turno(caja.espiga, 'manana') + turno(caja.espiga, 'tarde');
+      let reparto = 0;
+      if (caja.reparto) {
+        reparto = (Number(caja.reparto.efectivo) || 0) + (Number(caja.reparto.digital) || 0);
+      } else {
+        const dia = (dbRepartos && dbRepartos[fecha]) || {};
+        const pedidos = Array.isArray(dia) ? dia : Object.values(dia);
+        pedidos.forEach(p => { if (p) reparto += Number(p.monto) || 0; });
+      }
+      return { alem, espiga, reparto, total: alem + espiga + reparto };
+    }
+
+    function resumirPeriodoAnalisis(desde, hasta) {
+      const resumen = {
+        alem: 0, espiga: 0, reparto: 0, total: 0,
+        cantPan: 0, ingresoPan: 0, dias: 0, diasConIngreso: 0,
+        productos: {}, diasDetalle: []
+      };
+      if (!desde || !hasta || desde > hasta) return resumen;
+      cadaFechaAnalisis(desde, hasta, fecha => {
+        const caja = ingresosCajaDelDia(fecha);
+        resumen.alem += caja.alem;
+        resumen.espiga += caja.espiga;
+        resumen.reparto += caja.reparto;
+        resumen.total += caja.total;
+        resumen.dias += 1;
+        if (caja.total) resumen.diasConIngreso += 1;
+        let cantDia = 0;
+        let ingresoPanDia = 0;
+        const dia = (dbRepartos && dbRepartos[fecha]) || {};
+        const pedidos = Array.isArray(dia) ? dia : Object.values(dia);
+        pedidos.forEach(p => {
+          if (!p || !p.producto) return;
+          const cant = Number(p.unidades) || 0;
+          const monto = Number(p.monto) || 0;
+          const tipo = esPedidoPanificado(p) ? 'Panificado' : 'Despacho';
+          if (!resumen.productos[p.producto]) resumen.productos[p.producto] = { tipo, cant: 0, monto: 0 };
+          resumen.productos[p.producto].cant += cant;
+          resumen.productos[p.producto].monto += monto;
+          if (tipo === 'Panificado') {
+            cantDia += cant;
+            ingresoPanDia += monto;
+          }
+        });
+        resumen.cantPan += cantDia;
+        resumen.ingresoPan += ingresoPanDia;
+        resumen.diasDetalle.push({ fecha, alem: caja.alem, espiga: caja.espiga, reparto: caja.reparto, total: caja.total, cantPan: cantDia, ingresoPan: ingresoPanDia });
+      });
+      return resumen;
+    }
+
+    function resumirGastosProveedores(desde, hasta) {
+      const resumen = { total: 0, cantidad: 0, porProveedor: {}, porFecha: {} };
+      if (!desde || !hasta || desde > hasta) return resumen;
+      Object.keys(dbHistorialProveedores || {}).forEach(provId => {
+        const crudo = dbHistorialProveedores[provId];
+        const movs = Array.isArray(crudo) ? crudo : Object.values(crudo || {});
+        const nombre = (dbProveedores && dbProveedores[provId] && dbProveedores[provId].nombre) || 'Proveedor';
+        movs.forEach(m => {
+          if (!m || m.tipo !== 'factura') return;
+          const fecha = String(m.fecha || '');
+          if (fecha < desde || fecha > hasta) return;
+          const monto = Number(m.monto) || 0;
+          resumen.total += monto;
+          resumen.cantidad += 1;
+          if (!resumen.porProveedor[nombre]) resumen.porProveedor[nombre] = { cant: 0, monto: 0 };
+          resumen.porProveedor[nombre].cant += 1;
+          resumen.porProveedor[nombre].monto += monto;
+          resumen.porFecha[fecha] = (resumen.porFecha[fecha] || 0) + monto;
+        });
+      });
+      return resumen;
+    }
+
+    function pesosAnalisis(valor) {
+      const numero = Number(valor) || 0;
+      const signo = numero < 0 ? '-' : '';
+      return signo + '$ ' + Math.abs(numero).toLocaleString('es-AR', { maximumFractionDigits: 0 });
+    }
+
+    function cantAnalisis(valor) {
+      return (Number(valor) || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+    }
+
+    function renderizarAnalisis() {
+      const contenedor = document.getElementById('analisis-resultado');
+      if (!contenedor) return;
+      asegurarRangoAnalisis();
+      let desde = document.getElementById('analisis-desde').value;
+      let hasta = document.getElementById('analisis-hasta').value;
+      if (desde > hasta) {
+        const tmp = desde;
+        desde = hasta;
+        hasta = tmp;
+        document.getElementById('analisis-desde').value = desde;
+        document.getElementById('analisis-hasta').value = hasta;
+      }
+      const usr = (dbUsuarios || {})[usuarioActivoId];
+      const soloEspiga = usr && usr.sucursal === 'espiga' && usr.rol !== 'admin';
+      const actual = resumirPeriodoAnalisis(desde, hasta);
+      const dias = actual.dias;
+      const hastaAnterior = sumarDiasISO(desde, -1);
+      const desdeAnterior = sumarDiasISO(hastaAnterior, -(Math.max(dias, 1) - 1));
+      const anterior = resumirPeriodoAnalisis(desdeAnterior, hastaAnterior);
+      const gastos = resumirGastosProveedores(desde, hasta);
+      const gastosAnteriores = resumirGastosProveedores(desdeAnterior, hastaAnterior);
+      const sueldos = limpiarValorMoneda(document.getElementById('analisis-sueldos')?.value);
+      const alquileres = limpiarValorMoneda(document.getElementById('analisis-alquileres')?.value);
+      const impuestos = limpiarValorMoneda(document.getElementById('analisis-impuestos')?.value);
+      const otrosGastos = limpiarValorMoneda(document.getElementById('analisis-otros')?.value);
+      const manuales = sueldos + alquileres + impuestos + otrosGastos;
+      const totalGastos = gastos.total + manuales;
+      const totalVista = soloEspiga ? actual.espiga : actual.total;
+      const totalAnteriorVista = soloEspiga ? anterior.espiga : anterior.total;
+      const medio = dias ? totalVista / dias : 0;
+      const medioPan = actual.cantPan ? actual.ingresoPan / actual.cantPan : 0;
+      const deltaTotal = totalVista - totalAnteriorVista;
+      const deltaFacturas = gastos.total - gastosAnteriores.total;
+      const resultado = totalVista - totalGastos;
+      const resultadoAnterior = totalAnteriorVista - gastosAnteriores.total;
+      const deltaResultado = resultado - resultadoAnterior;
+      const gastoMedio = dias ? totalGastos / dias : 0;
+      const deltaCant = actual.cantPan - anterior.cantPan;
+      const marginalUnidad = deltaCant ? (actual.ingresoPan - anterior.ingresoPan) / deltaCant : null;
+      const canales = soloEspiga
+        ? [{ nombre: 'La Espiga de Oro', actual: actual.espiga, anterior: anterior.espiga }]
+        : [
+            { nombre: 'La Casa del Pan (Alem)', actual: actual.alem, anterior: anterior.alem },
+            { nombre: 'La Espiga de Oro', actual: actual.espiga, anterior: anterior.espiga },
+            { nombre: 'Reparto', actual: actual.reparto, anterior: anterior.reparto }
+          ];
+      const colorDelta = valor => valor < 0 ? 'text-red-700' : 'text-green-800';
+      const colorGasto = valor => valor > 0 ? 'text-red-700' : 'text-green-800';
+      const filasCanal = canales.map(c => {
+        const delta = c.actual - c.anterior;
+        return `<tr class="border-b">
+          <td class="p-2 font-semibold">${c.nombre}</td>
+          <td class="p-2 text-right">${pesosAnalisis(c.actual)}</td>
+          <td class="p-2 text-right">${pesosAnalisis(dias ? c.actual / dias : 0)}</td>
+          <td class="p-2 text-right font-bold ${colorDelta(delta)}">${pesosAnalisis(delta)}</td>
+        </tr>`;
+      }).join('');
+      const productos = Object.entries(actual.productos)
+        .map(([nombre, datos]) => ({ nombre, ...datos }))
+        .sort((a, b) => b.monto - a.monto || a.nombre.localeCompare(b.nombre, 'es'));
+      const filasProducto = productos.length ? productos.map(p => `<tr class="border-b">
+          <td class="p-2 font-medium">${textoHtml(p.nombre)}</td>
+          <td class="p-2">${p.tipo}</td>
+          <td class="p-2 text-right">${cantAnalisis(p.cant)}</td>
+          <td class="p-2 text-right font-bold">${pesosAnalisis(p.monto)}</td>
+          <td class="p-2 text-right">${p.cant ? pesosAnalisis(p.monto / p.cant) : '-'}</td>
+        </tr>`).join('') : '<tr><td colspan="5" class="p-3 text-center text-gray-400 italic">No hay pedidos en este período.</td></tr>';
+      const proveedores = Object.entries(gastos.porProveedor)
+        .map(([nombre, datos]) => ({ nombre, ...datos }))
+        .sort((a, b) => b.monto - a.monto || a.nombre.localeCompare(b.nombre, 'es'));
+      const filasProveedor = proveedores.length ? proveedores.map(p => `<tr class="border-b">
+          <td class="p-2 font-medium">${textoHtml(p.nombre)}</td>
+          <td class="p-2 text-right">${p.cant}</td>
+          <td class="p-2 text-right font-bold text-red-800">${pesosAnalisis(p.monto)}</td>
+        </tr>`).join('') : '<tr><td colspan="3" class="p-3 text-center text-gray-400 italic">No hay facturas en este período.</td></tr>';
+      const filasDia = actual.diasDetalle.map(d => `<tr class="border-b">
+          <td class="p-1.5">${d.fecha}</td>
+          ${soloEspiga ? '' : `<td class="p-1.5 text-right">${pesosAnalisis(d.alem)}</td>`}
+          <td class="p-1.5 text-right">${pesosAnalisis(d.espiga)}</td>
+          ${soloEspiga ? '' : `<td class="p-1.5 text-right">${pesosAnalisis(d.reparto)}</td>`}
+          <td class="p-1.5 text-right font-bold">${pesosAnalisis(soloEspiga ? d.espiga : d.total)}</td>
+          <td class="p-1.5 text-right">${cantAnalisis(d.cantPan)}</td>
+          <td class="p-1.5 text-right">${pesosAnalisis(d.ingresoPan)}</td>
+          <td class="p-1.5 text-right text-red-700">${pesosAnalisis(gastos.porFecha[d.fecha] || 0)}</td>
+        </tr>`).join('');
+
+      contenedor.innerHTML = `
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+            <div class="text-[10px] font-bold text-amber-800 uppercase">Panificados</div>
+            <div class="text-xl font-black text-amber-950 whitespace-nowrap">${cantAnalisis(actual.cantPan)}</div>
+            <div class="text-[10px] text-gray-500">unidades cargadas</div>
+          </div>
+          <div class="bg-white border rounded-xl p-3">
+            <div class="text-[10px] font-bold text-gray-500 uppercase">Ingreso panificados</div>
+            <div class="text-xl font-black whitespace-nowrap">${pesosAnalisis(actual.ingresoPan)}</div>
+            <div class="text-[10px] text-gray-500">medio ${pesosAnalisis(medioPan)} por unidad</div>
+          </div>
+          <div class="bg-white border rounded-xl p-3">
+            <div class="text-[10px] font-bold text-gray-500 uppercase">Ingreso medio diario</div>
+            <div class="text-xl font-black whitespace-nowrap">${pesosAnalisis(medio)}</div>
+            <div class="text-[10px] text-gray-500">${dias} días del período</div>
+          </div>
+          <div class="bg-white border rounded-xl p-3">
+            <div class="text-[10px] font-bold text-gray-500 uppercase">Ingreso marginal</div>
+            <div class="text-xl font-black whitespace-nowrap ${colorDelta(deltaTotal)}">${pesosAnalisis(deltaTotal)}</div>
+            <div class="text-[10px] text-gray-500">contra ${desdeAnterior} al ${hastaAnterior}</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl shadow border overflow-x-auto">
+          <h3 class="p-3 text-sm font-bold">Ingresos por canal</h3>
+          <table class="w-full text-xs md:text-sm">
+            <thead><tr class="bg-gray-100 border-b">
+              <th class="p-2 text-left">Canal</th>
+              <th class="p-2 text-right">Ingreso</th>
+              <th class="p-2 text-right">Medio diario</th>
+              <th class="p-2 text-right">Marginal</th>
+            </tr></thead>
+            <tbody>${filasCanal}</tbody>
+            <tfoot><tr class="bg-amber-50 font-bold">
+              <td class="p-2">Total</td>
+              <td class="p-2 text-right">${pesosAnalisis(soloEspiga ? actual.espiga : actual.total)}</td>
+              <td class="p-2 text-right">${pesosAnalisis(dias ? (soloEspiga ? actual.espiga : actual.total) / dias : 0)}</td>
+              <td class="p-2 text-right ${colorDelta(soloEspiga ? actual.espiga - anterior.espiga : deltaTotal)}">${pesosAnalisis(soloEspiga ? actual.espiga - anterior.espiga : deltaTotal)}</td>
+            </tr></tfoot>
+          </table>
+          <p class="p-3 text-[11px] text-gray-500">El ingreso marginal por unidad de panificado es ${marginalUnidad === null ? 'igual al período anterior, no hubo cambio de cantidad' : pesosAnalisis(marginalUnidad) + ' por cada unidad de más o de menos'}.</p>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <div class="bg-red-50 border border-red-200 rounded-xl p-3">
+            <div class="text-[10px] font-bold text-red-800 uppercase">Facturas</div>
+            <div class="text-xl font-black text-red-950 whitespace-nowrap">${pesosAnalisis(gastos.total)}</div>
+            <div class="text-[10px] text-gray-500">${gastos.cantidad} facturas</div>
+          </div>
+          <div class="bg-white border rounded-xl p-3">
+            <div class="text-[10px] font-bold text-gray-500 uppercase">Gastos manuales</div>
+            <div class="text-xl font-black whitespace-nowrap">${pesosAnalisis(manuales)}</div>
+            <div class="text-[10px] text-gray-500">sueldos, alquileres, impuestos y otros</div>
+          </div>
+          <div class="bg-white border rounded-xl p-3">
+            <div class="text-[10px] font-bold text-gray-500 uppercase">Gasto medio diario</div>
+            <div class="text-xl font-black whitespace-nowrap">${pesosAnalisis(gastoMedio)}</div>
+            <div class="text-[10px] text-gray-500">facturas más los gastos cargados</div>
+          </div>
+          <div class="bg-white border rounded-xl p-3 ${resultado < 0 ? 'border-red-300' : 'border-green-300'}">
+            <div class="text-[10px] font-bold text-gray-500 uppercase">Resultado</div>
+            <div class="text-xl font-black whitespace-nowrap ${colorDelta(resultado)}">${pesosAnalisis(resultado)}</div>
+            <div class="text-[10px] text-gray-500">ingresos menos todos los gastos</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl shadow border overflow-x-auto">
+          <h3 class="p-3 text-sm font-bold">Gastos del período</h3>
+          <table class="w-full text-xs md:text-sm">
+            <thead><tr class="bg-gray-100 border-b">
+              <th class="p-2 text-left">Concepto</th>
+              <th class="p-2 text-right">Importe</th>
+              <th class="p-2 text-right">Contra el período anterior</th>
+            </tr></thead>
+            <tbody>
+              <tr class="border-b"><td class="p-2">Facturas de proveedores</td><td class="p-2 text-right">${pesosAnalisis(gastos.total)}</td><td class="p-2 text-right font-bold ${colorGasto(deltaFacturas)}">${pesosAnalisis(deltaFacturas)}</td></tr>
+              <tr class="border-b"><td class="p-2">Sueldos</td><td class="p-2 text-right">${pesosAnalisis(sueldos)}</td><td class="p-2 text-right text-gray-400">de este análisis</td></tr>
+              <tr class="border-b"><td class="p-2">Alquileres</td><td class="p-2 text-right">${pesosAnalisis(alquileres)}</td><td class="p-2 text-right text-gray-400">de este análisis</td></tr>
+              <tr class="border-b"><td class="p-2">Impuestos</td><td class="p-2 text-right">${pesosAnalisis(impuestos)}</td><td class="p-2 text-right text-gray-400">de este análisis</td></tr>
+              <tr class="border-b"><td class="p-2">Otros gastos</td><td class="p-2 text-right">${pesosAnalisis(otrosGastos)}</td><td class="p-2 text-right text-gray-400">de este análisis</td></tr>
+            </tbody>
+            <tfoot>
+              <tr class="bg-red-50 font-bold"><td class="p-2">Total gastos</td><td class="p-2 text-right">${pesosAnalisis(totalGastos)}</td><td class="p-2 text-right ${colorGasto(deltaFacturas)}">${pesosAnalisis(deltaFacturas)}</td></tr>
+              <tr class="font-bold"><td class="p-2">Resultado del negocio</td><td class="p-2 text-right ${colorDelta(resultado)}">${pesosAnalisis(resultado)}</td><td class="p-2 text-right ${colorDelta(deltaResultado)}">${pesosAnalisis(deltaResultado)}</td></tr>
+            </tfoot>
+          </table>
+          <p class="p-3 text-[11px] text-gray-500">La columna de la derecha es la diferencia contra ${desdeAnterior} al ${hastaAnterior}. En las facturas compara los dos períodos. En el resultado, los sueldos, alquileres, impuestos y otros entran solo en el período que estás viendo.</p>
+        </div>
+        <div class="bg-white rounded-xl shadow border overflow-x-auto">
+          <h3 class="p-3 text-sm font-bold">Facturas por proveedor</h3>
+          <table class="w-full text-xs md:text-sm">
+            <thead><tr class="bg-gray-100 border-b">
+              <th class="p-2 text-left">Proveedor</th>
+              <th class="p-2 text-right">Facturas</th>
+              <th class="p-2 text-right">Importe</th>
+            </tr></thead>
+            <tbody>${filasProveedor}</tbody>
+          </table>
+        </div>
+        <div class="bg-white rounded-xl shadow border overflow-x-auto">
+          <h3 class="p-3 text-sm font-bold">Ingresos por producto</h3>
+          <table class="w-full text-xs md:text-sm">
+            <thead><tr class="bg-gray-100 border-b">
+              <th class="p-2 text-left">Producto</th>
+              <th class="p-2 text-left">Tipo</th>
+              <th class="p-2 text-right">Cantidad</th>
+              <th class="p-2 text-right">Ingreso</th>
+              <th class="p-2 text-right">Medio</th>
+            </tr></thead>
+            <tbody>${filasProducto}</tbody>
+          </table>
+        </div>
+        <div class="bg-white rounded-xl shadow border overflow-x-auto max-h-96">
+          <h3 class="p-3 text-sm font-bold">Día por día</h3>
+          <table class="w-full text-xs">
+            <thead><tr class="bg-gray-100 border-b">
+              <th class="p-1.5 text-left">Fecha</th>
+              ${soloEspiga ? '' : '<th class="p-1.5 text-right">Alem</th>'}
+              <th class="p-1.5 text-right">Espiga</th>
+              ${soloEspiga ? '' : '<th class="p-1.5 text-right">Reparto</th>'}
+              <th class="p-1.5 text-right">Total</th>
+              <th class="p-1.5 text-right">Panif.</th>
+              <th class="p-1.5 text-right">$ Panif.</th>
+              <th class="p-1.5 text-right">Facturas</th>
+            </tr></thead>
+            <tbody>${filasDia}</tbody>
+          </table>
+        </div>
+      `;
     }
 
     function renderizarReportesMensuales() {
