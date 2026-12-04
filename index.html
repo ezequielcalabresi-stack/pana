@@ -1924,6 +1924,9 @@ function cargarDB(key, fallback) {
           } else if (key === 'db_panificados' && typeof valRemoto === 'object') {
             // El catálogo de panificados es único: manda la base, no la copia de cada teléfono
             valorLocal = valRemoto;
+          } else if (key === 'db_recurrentes' && typeof valRemoto === 'object' && !Array.isArray(valRemoto)) {
+            // Una regla borrada no puede volver desde la copia vieja de otro teléfono
+            valorLocal = valRemoto;
           } else if (key === 'db_productos' && typeof valRemoto === 'object' && !Array.isArray(valRemoto)) {
             valorLocal = fusionarProductosDesdeRemoto(valRemoto, valorLocal);
           } else if (key === 'db_clientes' && typeof valRemoto === 'object' && !Array.isArray(valRemoto)) {
@@ -1956,6 +1959,7 @@ function cargarDB(key, fallback) {
 
           localStorage.setItem(key, JSON.stringify(valorLocal));
           aplicarDatosEnMemoriaLocal(key, valorLocal);
+          if (key === 'db_recurrentes') depurarPedidosDeReglasAusentes();
         } else {
           if (valorLocal && Object.keys(valorLocal).length > 0) {
             rtdb.ref(key).set(valorLocal).catch(err => console.warn("Error al auto-completar nube:", err));
@@ -2403,7 +2407,8 @@ function inicializarFechaCuadra() {
         producto: prodNombre, origenTipo, cantidad: cant, tipoFreq, diasSemana: diasSeleccionados, rangoDesde, rangoHasta
       };
 
-      guardarDB('db_recurrentes', dbRecurrentes);
+      localStorage.setItem('db_recurrentes', JSON.stringify(dbRecurrentes));
+      if (rtdb) rtdb.ref('db_recurrentes/' + id).set(dbRecurrentes[id]).catch(err => console.warn(err));
       document.getElementById('rec-cantidad').value = '';
       renderizarTablaRecurrentes();
       procesarPedidosRecurrentesAutomaticos();
@@ -2446,10 +2451,12 @@ function inicializarFechaCuadra() {
     function eliminarRecurrente(id) {
       if (confirm("¿Desea eliminar esta regla de pedido recurrente y sus instancias asociadas?")) {
         delete dbRecurrentes[id];
-        guardarDB('db_recurrentes', dbRecurrentes);
+        localStorage.setItem('db_recurrentes', JSON.stringify(dbRecurrentes));
         if (rtdb) {
-          rtdb.ref(`db_recurrentes/${id}`).remove().catch(err => console.warn(err));
+          rtdb.ref('db_recurrentes/' + id).remove().catch(err => console.warn(err));
         }
+        quitarPedidosDeRegla(id);
+        excluirReglaRecurrenteProximosDias(id, 180);
         renderizarTablaRecurrentes();
       }
    }
@@ -2471,6 +2478,82 @@ function marcarPedidoAutomaticoExcluido(fecha, id) {
   if (rtdb) {
     rtdb.ref('db_recurrentes_excluidos/' + fecha).set(dbRecurrentesExcluidos[fecha]).catch(err => console.warn(err));
   }
+}
+
+function fechaLocalISO(fecha) {
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+  const dia = String(fecha.getDate()).padStart(2, '0');
+  return fecha.getFullYear() + '-' + mes + '-' + dia;
+}
+
+function reglaIdDePedidoAuto(id) {
+  const coincidencia = String(id || '').match(/^AUTO_(REC_[A-Za-z0-9]+)_\d{4}-\d{2}-\d{2}$/);
+  return coincidencia ? coincidencia[1] : '';
+}
+
+function quitarPedidosDeRegla(reglaId) {
+  if (!reglaId || !dbRepartos) return;
+  const prefijo = 'AUTO_' + reglaId + '_';
+  const hoy = obtenerFechaHoyLocal();
+  let cambio = false;
+  Object.keys(dbRepartos).forEach(function (fecha) {
+    if (hoy && fecha < hoy) return;
+    if (dbRepartosCerrados && dbRepartosCerrados[fecha] === true) return;
+    const dia = dbRepartos[fecha];
+    if (!dia || Array.isArray(dia)) return;
+    Object.keys(dia).forEach(function (k) {
+      const pedido = dia[k];
+      const id = String((pedido && (pedido.id || pedido.idUnico)) || k);
+      if (id.indexOf(prefijo) !== 0 && String(k).indexOf(prefijo) !== 0) return;
+      delete dia[k];
+      cambio = true;
+      if (rtdb) rtdb.ref('db_repartos/' + fecha + '/' + k).remove().catch(function (err) { console.warn(err); });
+    });
+  });
+  if (!cambio) return;
+  localStorage.setItem('db_repartos', JSON.stringify(dbRepartos));
+  if (typeof renderizarPlanillaReparto === 'function') renderizarPlanillaReparto();
+  if (typeof renderizarCuadra === 'function') renderizarCuadra();
+}
+
+function depurarPedidosDeReglasAusentes() {
+  if (!dbRepartos || !dbRecurrentes) return;
+  const hoy = obtenerFechaHoyLocal();
+  let cambio = false;
+  Object.keys(dbRepartos).forEach(function (fecha) {
+    if (hoy && fecha < hoy) return;
+    if (dbRepartosCerrados && dbRepartosCerrados[fecha] === true) return;
+    const dia = dbRepartos[fecha];
+    if (!dia || Array.isArray(dia)) return;
+    Object.keys(dia).forEach(function (k) {
+      const pedido = dia[k];
+      if (!pedido || !pedido.origenAuto) return;
+      const reglaId = reglaIdDePedidoAuto(pedido.id || pedido.idUnico || k);
+      if (!reglaId || dbRecurrentes[reglaId]) return;
+      delete dia[k];
+      cambio = true;
+      if (rtdb) rtdb.ref('db_repartos/' + fecha + '/' + k).remove().catch(function (err) { console.warn(err); });
+    });
+  });
+  if (!cambio) return;
+  localStorage.setItem('db_repartos', JSON.stringify(dbRepartos));
+  if (typeof renderizarPlanillaReparto === 'function') renderizarPlanillaReparto();
+  if (typeof renderizarCuadra === 'function') renderizarCuadra();
+}
+
+function excluirReglaRecurrenteProximosDias(reglaId, cantidad) {
+  if (!reglaId) return;
+  const cambios = {};
+  const hoy = new Date();
+  for (let i = 0; i < cantidad; i++) {
+    const fecha = fechaLocalISO(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i));
+    const idPedido = 'AUTO_' + reglaId + '_' + fecha;
+    if (!Array.isArray(dbRecurrentesExcluidos[fecha])) dbRecurrentesExcluidos[fecha] = [];
+    if (dbRecurrentesExcluidos[fecha].indexOf(idPedido) === -1) dbRecurrentesExcluidos[fecha].push(idPedido);
+    cambios[fecha] = dbRecurrentesExcluidos[fecha];
+  }
+  localStorage.setItem('db_recurrentes_excluidos', JSON.stringify(dbRecurrentesExcluidos));
+  if (rtdb) rtdb.ref('db_recurrentes_excluidos').update(cambios).catch(err => console.warn(err));
 }
 
 function cargarExclusionesRecurrentes() {
@@ -2600,11 +2683,12 @@ function depurarPedidosAutomaticosExcluidos() {
         if (rtdb) {
           const refPedido = rtdb.ref(`db_repartos/${fechaDestinoActiva}/${nuevoId}`);
           refPedido.transaction(actual => {
+            if (!dbRecurrentes[r.id]) return;
             if (pedidoAutomaticoExcluido(fechaDestinoActiva, nuevoId)) return;
             if (actual) return actual;
             return datosPedidoAutomatico;
           }, (error, committed, snapshot) => {
-            if (pedidoAutomaticoExcluido(fechaDestinoActiva, nuevoId)) {
+            if (!dbRecurrentes[r.id] || pedidoAutomaticoExcluido(fechaDestinoActiva, nuevoId)) {
               if (dbRepartos[fechaDestinoActiva]) delete dbRepartos[fechaDestinoActiva][nuevoId];
               refPedido.remove().catch(err => console.warn(err));
               return;
