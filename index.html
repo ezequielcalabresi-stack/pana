@@ -1355,6 +1355,8 @@
       dbRecurrentesExcluidos = {};
     }
     var dbRecurrentes = {};
+    var reglasRecurrentesConfirmadas = false;
+    var depurandoReglasRecurrentes = false;
     var dbNotasMostrador = {};
     var dbHistorialClientes = {};
     var dbHistorialProveedores = {};
@@ -1998,7 +2000,10 @@ function cargarDB(key, fallback) {
 
           localStorage.setItem(key, JSON.stringify(valorLocal));
           aplicarDatosEnMemoriaLocal(key, valorLocal);
-          if (key === 'db_recurrentes') depurarPedidosDeReglasAusentes();
+          if (key === 'db_recurrentes') {
+            reglasRecurrentesConfirmadas = true;
+            depurarPedidosDeReglasAusentes();
+          }
         } else {
           if (valorLocal && Object.keys(valorLocal).length > 0) {
             rtdb.ref(key).set(valorLocal).catch(err => console.warn("Error al auto-completar nube:", err));
@@ -2136,6 +2141,7 @@ function agregarNotaMostrador() {
     dbInsumos = cargarDB('db_insumos', {});
     cargarDBRepartosSegura();
     dbRecurrentes = cargarDB('db_recurrentes', {});
+    if (!rtdb) reglasRecurrentesConfirmadas = true;
     dbNotasMostrador = cargarDB('db_notas_mostrador', {});
     dbHistorialClientes = cargarDB('db_historial_clientes', {});
     dbHistorialProveedores = cargarDB('db_historial_proveedores', {});
@@ -2526,8 +2532,27 @@ function fechaLocalISO(fecha) {
 }
 
 function reglaIdDePedidoAuto(id) {
-  const coincidencia = String(id || '').match(/^AUTO_(REC_[A-Za-z0-9]+)_\d{4}-\d{2}-\d{2}$/);
+  const coincidencia = String(id || '').match(/^AUTO_(.+)_(\d{4}-\d{2}-\d{2})$/);
   return coincidencia ? coincidencia[1] : '';
+}
+
+function reglaRecurrenteAplicaEnFecha(regla, fecha) {
+  if (!regla || !fecha) return false;
+  const partes = String(fecha).split('-').map(Number);
+  if (partes.length !== 3 || partes.some(n => Number.isNaN(n))) return false;
+  const dia = partes[2];
+  const diaSemana = new Date(partes[0], partes[1] - 1, dia).getDay();
+  if (regla.tipoFreq === 'todos_dias') return true;
+  if (regla.tipoFreq === 'dias_semana') {
+    return Array.isArray(regla.diasSemana) && regla.diasSemana.includes(diaSemana);
+  }
+  if (regla.tipoFreq === 'rango_mes') {
+    const dDesde = regla.rangoDesde;
+    const dHasta = regla.rangoHasta;
+    if (dDesde <= dHasta) return dia >= dDesde && dia <= dHasta;
+    return dia >= dDesde || dia <= dHasta;
+  }
+  return false;
 }
 
 function quitarPedidosDeRegla(reglaId) {
@@ -2556,28 +2581,36 @@ function quitarPedidosDeRegla(reglaId) {
 }
 
 function depurarPedidosDeReglasAusentes() {
-  if (!dbRepartos || !dbRecurrentes) return;
-  const hoy = obtenerFechaHoyLocal();
-  let cambio = false;
-  Object.keys(dbRepartos).forEach(function (fecha) {
-    if (hoy && fecha < hoy) return;
-    if (dbRepartosCerrados && dbRepartosCerrados[fecha] === true) return;
-    const dia = dbRepartos[fecha];
-    if (!dia || Array.isArray(dia)) return;
-    Object.keys(dia).forEach(function (k) {
-      const pedido = dia[k];
-      if (!pedido || !pedido.origenAuto) return;
-      const reglaId = reglaIdDePedidoAuto(pedido.id || pedido.idUnico || k);
-      if (!reglaId || dbRecurrentes[reglaId]) return;
-      delete dia[k];
-      cambio = true;
-      if (rtdb) rtdb.ref('db_repartos/' + fecha + '/' + k).remove().catch(function (err) { console.warn(err); });
+  if (!reglasRecurrentesConfirmadas || depurandoReglasRecurrentes || !dbRepartos || !dbRecurrentes) return;
+  depurandoReglasRecurrentes = true;
+  try {
+    const hoy = obtenerFechaHoyLocal();
+    let cambio = false;
+    Object.keys(dbRepartos).forEach(function (fecha) {
+      if (hoy && fecha < hoy) return;
+      if (dbRepartosCerrados && dbRepartosCerrados[fecha] === true) return;
+      const dia = dbRepartos[fecha];
+      if (!dia || Array.isArray(dia)) return;
+      Object.keys(dia).forEach(function (k) {
+        const pedido = dia[k];
+        const idPedido = String((pedido && (pedido.id || pedido.idUnico)) || k || '');
+        const esAutomatico = !!(pedido && pedido.origenAuto) || idPedido.indexOf('AUTO_') === 0 || String(k).indexOf('AUTO_') === 0;
+        if (!esAutomatico) return;
+        const reglaId = reglaIdDePedidoAuto(idPedido) || reglaIdDePedidoAuto(k);
+        const regla = reglaId && dbRecurrentes[reglaId];
+        if (regla && reglaRecurrenteAplicaEnFecha(regla, fecha)) return;
+        delete dia[k];
+        cambio = true;
+        if (rtdb) rtdb.ref('db_repartos/' + fecha + '/' + k).remove().catch(function (err) { console.warn(err); });
+      });
     });
-  });
-  if (!cambio) return;
-  localStorage.setItem('db_repartos', JSON.stringify(dbRepartos));
-  if (typeof renderizarPlanillaReparto === 'function') renderizarPlanillaReparto();
-  if (typeof renderizarCuadra === 'function') renderizarCuadra();
+    if (!cambio) return;
+    localStorage.setItem('db_repartos', JSON.stringify(dbRepartos));
+    if (typeof renderizarPlanillaReparto === 'function') renderizarPlanillaReparto();
+    if (typeof renderizarCuadra === 'function') renderizarCuadra();
+  } finally {
+    depurandoReglasRecurrentes = false;
+  }
 }
 
 function excluirReglaRecurrenteProximosDias(reglaId, cantidad) {
@@ -2642,6 +2675,7 @@ function depurarPedidosAutomaticosExcluidos() {
 }
 
    function procesarPedidosRecurrentesAutomaticos() {
+  if (reglasRecurrentesConfirmadas) depurarPedidosDeReglasAusentes();
   const fechaDestinoActiva = document.getElementById('rep-fecha-destino')?.value || fechaActual;
   if (!dbRepartos[fechaDestinoActiva]) dbRepartos[fechaDestinoActiva] = {};
   
@@ -2652,30 +2686,10 @@ function depurarPedidosAutomaticosExcluidos() {
     dbRepartos[fechaDestinoActiva] = obj;
   }
 
-  const [anio, mes, dia] = fechaDestinoActiva.split('-').map(Number);
-  const fechaObj = new Date(anio, mes - 1, dia);
-  const diaSemanaActual = fechaObj.getDay();
-
   let huboCambiosNuevos = false;
 
   Object.values(dbRecurrentes).forEach(r => {
-    let cumpleCondicion = false;
-
-    if (r.tipoFreq === 'todos_dias') {
-      cumpleCondicion = true;
-    } else if (r.tipoFreq === 'dias_semana') {
-      if (r.diasSemana.includes(diaSemanaActual)) cumpleCondicion = true;
-    } else if (r.tipoFreq === 'rango_mes') {
-      const dDesde = r.rangoDesde;
-      const dHasta = r.rangoHasta;
-      if (dDesde <= dHasta) {
-        if (dia >= dDesde && dia <= dHasta) cumpleCondicion = true;
-      } else {
-        if (dia >= dDesde || dia <= dHasta) cumpleCondicion = true;
-      }
-    }
-
-    if (cumpleCondicion) {
+    if (reglaRecurrenteAplicaEnFecha(r, fechaDestinoActiva)) {
       const nuevoId = `AUTO_${r.id}_${fechaDestinoActiva}`;
 
       if (pedidoAutomaticoExcluido(fechaDestinoActiva, nuevoId)) {
