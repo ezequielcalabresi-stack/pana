@@ -1,4 +1,4 @@
-const CACHE_NAME = 'panaderia-cache-v3';
+const CACHE_NAME = 'panaderia-cache-v13';
 const urlsToCache = [
   './index.html',
   './manifest.json',

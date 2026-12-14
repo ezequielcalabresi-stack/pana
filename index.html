@@ -280,6 +280,30 @@
           <button type="button" id="btn-cerrar-reparto-dia" onclick="cerrarRepartoDelDia()" class="bg-green-700 hover:bg-green-800 text-white font-bold px-4 py-3 rounded-lg text-sm shadow whitespace-nowrap">🔒 Cerrar Reparto del Día</button>
         </div>
       </div>
+
+      <div class="bg-white p-4 rounded-xl shadow border border-purple-300">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 mb-2">
+          <div>
+            <h2 class="text-base font-bold text-purple-950">Pedidos de despacho del día</h2>
+            <p class="text-[11px] text-purple-800">Retiros en el local para la fecha de esta hoja. No suman al total de la ruta, no entran en el cierre y no mueven la caja.</p>
+          </div>
+          <button type="button" onclick="imprimirDespachoAgenda()" class="text-xs bg-purple-800 text-white p-2 rounded font-semibold hover:bg-purple-900 shadow">🖨️ Imprimir despacho</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs md:text-sm">
+            <thead>
+              <tr class="bg-purple-100 text-purple-950 border-b">
+                <th class="p-2">Cliente / Teléfono</th>
+                <th class="p-2">Observaciones</th>
+                <th class="p-2">Pedido</th>
+                <th class="p-2">Total</th>
+                <th class="p-2 text-center">Retiro</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-despacho-agenda"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
  <!-- 2. MÓDULO PRODUCCIÓN / CUADRA -->
     <section id="sec-cuadra" class="hidden space-y-4">
@@ -331,78 +355,153 @@
 
       <!-- 3. PEDIDOS MOSTRADOR -->
       <div class="bg-white p-4 rounded-xl shadow border">
-        <h2 class="text-base font-bold text-gray-800 mb-2">🏪 3. Pedidos Especiales y Mostrador</h2>
+        <h2 class="text-base font-bold text-gray-800 mb-2">🏪 3. Pedidos de despacho y mostrador</h2>
         <div class="panel-carga-pedido flex gap-2 mb-3">
           <input type="text" id="nota-mostrador" placeholder="Ej: 2 Frolas membrillo, 3 docenas medialunas" class="border p-2 rounded w-full text-base">
           <button type="button" onclick="agregarNotaMostrador()" class="bg-amber-700 text-white font-bold px-4 rounded text-sm">Añadir</button>
         </div>
         <ul id="lista-notas-mostrador" class="list-disc pl-5 text-base space-y-1 text-gray-700"></ul>
+        <div id="fichas-agenda-despacho" class="mt-3 space-y-2"></div>
       </div>
 
-     <!-- 4. PEDIDOS CATERING / MOSTRADOR EVENTUAL (CON REGLA DE 48 HS) -->
+     <!-- 4. AGENDA DE PEDIDOS ANTICIPADOS -->
       <div class="bg-blue-50 p-4 rounded-xl shadow border border-blue-300 space-y-3">
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
-          <h2 class="text-base font-bold text-blue-950 flex items-center gap-1">🥐 4. Pedidos Catering / Anticipados (Clientes Mostrador)</h2>
-          <span class="text-xs bg-blue-200 text-blue-900 px-2 py-1 rounded font-semibold">Validación 48 hs activa</span>
+          <h2 class="text-base font-bold text-blue-950 flex items-center gap-1">📅 4. Encargues y pedidos anticipados</h2>
+          <span class="text-xs bg-blue-200 text-blue-900 px-2 py-1 rounded font-semibold">Según Catálogo: 24 h o 48 h</span>
         </div>
-        <p class="text-[11px] text-blue-800">ℹ️ El producto se elige del listado Pedidos de 48 horas (Catálogo Despacho). La producción en cuadra queda programada para el día anterior al retiro.</p>
-        
-        <!-- Formulario de Carga / Edición -->
-        <input type="hidden" id="catering-edit-id" value="">
+        <p class="text-[11px] text-blue-800">El punto 1 suma solo panificados. El despacho y el mostrador salen en el punto 3. Los encargues de panificados y de 48 horas salen acá. En despacho se usa el Precio Mostrador, no el de Re-Venta.</p>
+        <div id="fichas-agenda-encargues" class="space-y-2"></div>
+
+        <input type="hidden" id="agenda-edit-id" value="">
+        <input type="hidden" id="agenda-legacy-id" value="">
+        <div id="agenda-modo" class="hidden bg-amber-100 border border-amber-300 text-amber-950 text-xs font-bold px-3 py-2 rounded"></div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm bg-white p-3 rounded-lg border border-blue-200 shadow-sm">
-          <div>
-            <label class="text-[11px] font-bold text-gray-700 block">Nombre y Apellido:</label>
-            <input type="text" id="cat-nombre" placeholder="Ej: Juan Pérez" class="border p-2 rounded w-full text-xs font-semibold">
+          <div class="md:col-span-3">
+            <label class="text-[11px] font-bold text-gray-700 block">Cliente del directorio (opcional):</label>
+            <select id="agenda-cliente" onchange="completarAgendaDesdeCliente()" class="border p-2 rounded w-full text-xs bg-white"><option value="">-- Escribir a mano, o elegir cliente --</option></select>
           </div>
           <div>
-            <label class="text-[11px] font-bold text-gray-700 block">Nro de Teléfono:</label>
-            <input type="text" id="cat-telefono" placeholder="Ej: 2346-123456" class="border p-2 rounded w-full text-xs">
+            <label class="text-[11px] font-bold text-gray-700 block">Nombre:</label>
+            <input type="text" id="agenda-nombre" placeholder="Ej: Juan Pérez" onchange="guardarCambiosCabeceraAgenda()" class="border p-2 rounded w-full text-xs font-semibold">
           </div>
           <div>
-            <label class="text-[11px] font-bold text-gray-700 block">Producto:</label>
-            <select id="cat-producto" class="border p-2 rounded w-full text-xs font-bold text-blue-950 bg-white"></select>
+            <label class="text-[11px] font-bold text-gray-700 block">Teléfono:</label>
+            <input type="text" id="agenda-telefono" placeholder="Ej: 2346-123456" onchange="guardarCambiosCabeceraAgenda()" class="border p-2 rounded w-full text-xs">
           </div>
           <div>
-            <label class="text-[11px] font-bold text-gray-700 block">Cantidad (Unidades):</label>
-            <input type="number" id="cat-cantidad" placeholder="Ej: 50" step="1" min="1" class="border p-2 rounded w-full text-xs font-bold">
+            <label class="text-[11px] font-bold text-gray-700 block">Despacho o reparto:</label>
+            <input type="hidden" id="agenda-sucursal" value="">
+            <select id="agenda-modalidad" onchange="guardarCambiosCabeceraAgenda()" class="border p-2 rounded w-full text-xs font-bold bg-white">
+              <option value="">-- Elegir --</option>
+              <option value="reparto">Reparto (hoja de ruta)</option>
+              <option value="despacho">Despacho (retiro en el local)</option>
+            </select>
+            <p id="agenda-panaderia-vista" class="text-[11px] font-bold text-emerald-800 mt-1"></p>
+          </div>
+          <div class="md:col-span-3">
+            <label class="text-[11px] font-bold text-gray-700 block">Observaciones (dirección u otra nota):</label>
+            <input type="text" id="agenda-obs" placeholder="Ej: llevar a club 22 de octubre" onchange="guardarCambiosCabeceraAgenda()" class="border p-2 rounded w-full text-xs">
           </div>
           <div>
-            <label class="text-[11px] font-bold text-gray-700 block">Fecha que se carga el pedido:</label>
-            <input type="date" id="cat-fecha-carga" class="border p-2 rounded w-full text-xs bg-gray-50 font-medium">
+            <label class="text-[11px] font-bold text-gray-700 block">Fecha de carga:</label>
+            <input type="date" id="agenda-fecha-carga" onchange="guardarCambiosCabeceraAgenda()" class="border p-2 rounded w-full text-xs bg-gray-50 font-medium">
           </div>
           <div>
-            <label class="text-[11px] font-bold text-gray-700 block">Fecha que el cliente retira:</label>
-            <input type="date" id="cat-fecha-retiro" onchange="actualizarCalculoProduccionCatering()" class="border p-2 rounded w-full text-xs font-bold text-amber-900">
+            <label class="text-[11px] font-bold text-gray-700 block">Fecha de entrega:</label>
+            <input type="date" id="agenda-fecha-entrega" onchange="recalcularProduccionBorrador()" class="border p-2 rounded w-full text-xs font-bold text-amber-900">
+          </div>
+          <div class="flex items-end">
+            <p id="agenda-aviso-fechas" class="text-[11px] text-blue-900 font-semibold">La fecha de producción se calcula al agregar cada producto.</p>
           </div>
         </div>
 
-        <!-- Indicador de fecha automática de producción -->
-        <div class="flex justify-between items-center bg-blue-100 p-2 rounded border border-blue-200 text-xs font-semibold text-blue-900">
-          <span id="label-info-produccion-auto">⚙️ Producción en Cuadra programada para: -</span>
-          <div class="flex gap-2">
-            <button type="button" id="btn-cancelar-edicion-cat" onclick="limpiarFormularioCatering()" class="hidden bg-gray-500 text-white px-3 py-1.5 rounded text-xs">Cancelar</button>
-            <button type="button" onclick="guardarPedidoCateringEspecial()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-4 py-1.5 rounded text-xs shadow">Guardar Pedido Catering</button>
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-2 text-sm bg-white p-3 rounded-lg border border-blue-200">
+          <select id="agenda-producto" onchange="actualizarPrecioAgenda()" class="border p-2 rounded w-full text-xs font-bold text-blue-950 bg-white md:col-span-2"></select>
+          <input type="number" id="agenda-cantidad" placeholder="Cantidad" step="0.01" min="0.01" oninput="actualizarPrecioAgenda()" class="border p-2 rounded w-full text-xs font-bold">
+          <div class="flex items-center border rounded px-2 bg-blue-50 border-blue-200">
+            <span class="text-xs font-bold text-blue-900 mr-1">$</span>
+            <input type="number" id="agenda-precio" placeholder="P. unit." step="0.01" class="w-full bg-transparent text-xs font-bold text-blue-950 focus:outline-none">
           </div>
+          <button type="button" onclick="agregarRenglonAgenda()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-2 rounded text-xs shadow">Agregar renglón</button>
         </div>
 
-        <!-- Tabla Visible de Pedidos a Futuro -->
+        <div class="overflow-x-auto bg-white rounded border">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="bg-blue-100 text-blue-950 border-b">
+                <th class="p-2">Producto</th>
+                <th class="p-2">Tipo</th>
+                <th class="p-2 text-center">Cant.</th>
+                <th class="p-2">P. unit.</th>
+                <th class="p-2">Producción</th>
+                <th class="p-2 text-center"></th>
+              </tr>
+            </thead>
+            <tbody id="agenda-borrador"></tbody>
+          </table>
+        </div>
+
+        <div class="flex justify-between items-center gap-2 bg-blue-100 p-2 rounded border border-blue-200 text-xs font-semibold text-blue-900">
+          <span id="label-info-produccion-auto">Completá el cliente y agregá un renglón: el pedido se guarda solo.</span>
+          <button type="button" id="btn-cancelar-edicion-agenda" onclick="limpiarFormularioAgenda()" class="hidden bg-gray-600 hover:bg-gray-700 text-white px-3 py-1.5 rounded text-xs shrink-0">Nuevo pedido</button>
+        </div>
+
         <div class="mt-3">
-          <h3 class="text-xs font-bold text-blue-900 mb-1">📅 Pedidos pendientes (Catering / Anticipados)</h3>
-          <p class="text-[11px] text-blue-800 mb-1">Se listan aunque todavía no entren a producción, ordenados por el día en que salen a cuadra. Ese día queda marcado en amarillo.</p>
+          <h3 class="text-xs font-bold text-blue-900 mb-1">Pedidos pendientes</h3>
+          <p class="text-[11px] text-blue-800 mb-1">Siguen a la vista hasta el día de entrega, ordenados por el día en que salen a cuadra. Ese día queda marcado en amarillo.</p>
           <div class="overflow-x-auto bg-white rounded border shadow-sm">
             <table class="w-full text-left text-xs">
               <thead>
                 <tr class="bg-blue-200 text-blue-950 border-b font-bold">
                   <th class="p-2">Cliente / Teléfono</th>
-                  <th class="p-2">Producto</th>
-                  <th class="p-2 text-center">Cant.</th>
-                  <th class="p-2 text-center">F. Carga</th>
-                  <th class="p-2 text-center">F. Retiro</th>
-                  <th class="p-2 text-center">F. Producción (Cuadra)</th>
+                  <th class="p-2">Pedido</th>
+                  <th class="p-2 text-center">Entrega</th>
+                  <th class="p-2 text-center">Producción</th>
                   <th class="p-2 text-center">Acciones</th>
                 </tr>
               </thead>
-              <tbody id="tabla-pedidos-catering-cuadra"></tbody>
+              <tbody id="tabla-agenda"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="mt-4 bg-white p-3 rounded-lg border border-slate-300">
+          <h3 class="text-xs font-bold text-slate-800 mb-1">Historial de pedidos <span id="agenda-historial-cuenta" class="font-semibold text-slate-500"></span></h3>
+          <p class="text-[11px] text-slate-600 mb-2">Se muestran los últimos 5 pedidos, con la panadería que los cargó. Para ver otros, elegí desde y hasta.</p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-2">
+            <input type="search" id="agenda-historial-busca" oninput="renderizarHistorialAgenda()" placeholder="Buscar cliente, teléfono o producto" class="border p-2 rounded text-xs md:col-span-2">
+            <select id="agenda-historial-estado" onchange="renderizarHistorialAgenda()" class="border p-2 rounded text-xs bg-white font-semibold">
+              <option value="todos">Todos</option>
+              <option value="pendientes">Pendientes</option>
+              <option value="entregados">Ya entregados</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-2 items-end">
+            <div>
+              <label class="text-[11px] font-bold text-slate-700 block">Desde</label>
+              <input type="date" id="agenda-historial-desde" onchange="renderizarHistorialAgenda()" class="border p-2 rounded text-xs w-full bg-white">
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-700 block">Hasta</label>
+              <input type="date" id="agenda-historial-hasta" onchange="renderizarHistorialAgenda()" class="border p-2 rounded text-xs w-full bg-white">
+            </div>
+            <button type="button" onclick="limpiarFechasHistorialAgenda()" class="bg-slate-600 hover:bg-slate-700 text-white font-bold px-3 py-2 rounded text-xs">Últimos 5</button>
+          </div>
+          <p id="agenda-historial-aviso" class="text-[11px] text-slate-500 mb-2"></p>
+          <div class="overflow-x-auto rounded border">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="bg-slate-200 text-slate-800 border-b font-bold">
+                  <th class="p-2">Cliente / Teléfono</th>
+                  <th class="p-2">Panadería</th>
+                  <th class="p-2">Pedido</th>
+                  <th class="p-2 text-center">Entrega</th>
+                  <th class="p-2 text-center">Estado</th>
+                  <th class="p-2 text-center">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-historial-agenda"></tbody>
             </table>
           </div>
         </div>
@@ -691,7 +790,7 @@
       <!-- 🍞 PRODUCTOS PANIFICADOS -->
       <div class="bg-amber-50 p-4 rounded-xl shadow border border-amber-300 space-y-4">
         <div class="flex justify-between items-center">
-          <h2 class="text-base font-bold text-amber-900">🍞 Productos Panificados</h2>
+          <h2 class="text-base font-bold text-amber-900">🍞 Productos Panificados (24 horas)</h2>
           <button onclick="imprimirListadoProductos()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-sm shadow hover:bg-blue-700">
             🖨️ Imprimir Listado Panificados
           </button>
@@ -844,16 +943,16 @@
         </div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
           <label class="text-xs font-bold text-gray-600">Sueldos
-            <input type="text" id="analisis-sueldos" inputmode="decimal" placeholder="0" onchange="renderizarAnalisis()" class="block border rounded p-1.5 text-sm font-bold mt-1 w-full">
+            <input type="text" id="analisis-sueldos" inputmode="decimal" placeholder="$ 0" onfocus="enfocarGastoAnalisis(this)" onblur="renderizarAnalisis()" onchange="renderizarAnalisis()" class="block border rounded p-1.5 text-sm font-bold mt-1 w-full">
           </label>
           <label class="text-xs font-bold text-gray-600">Alquileres
-            <input type="text" id="analisis-alquileres" inputmode="decimal" placeholder="0" onchange="renderizarAnalisis()" class="block border rounded p-1.5 text-sm font-bold mt-1 w-full">
+            <input type="text" id="analisis-alquileres" inputmode="decimal" placeholder="$ 0" onfocus="enfocarGastoAnalisis(this)" onblur="renderizarAnalisis()" onchange="renderizarAnalisis()" class="block border rounded p-1.5 text-sm font-bold mt-1 w-full">
           </label>
           <label class="text-xs font-bold text-gray-600">Impuestos
-            <input type="text" id="analisis-impuestos" inputmode="decimal" placeholder="0" onchange="renderizarAnalisis()" class="block border rounded p-1.5 text-sm font-bold mt-1 w-full">
+            <input type="text" id="analisis-impuestos" inputmode="decimal" placeholder="$ 0" onfocus="enfocarGastoAnalisis(this)" onblur="renderizarAnalisis()" onchange="renderizarAnalisis()" class="block border rounded p-1.5 text-sm font-bold mt-1 w-full">
           </label>
           <label class="text-xs font-bold text-gray-600">Otros gastos
-            <input type="text" id="analisis-otros" inputmode="decimal" placeholder="0" onchange="renderizarAnalisis()" class="block border rounded p-1.5 text-sm font-bold mt-1 w-full">
+            <input type="text" id="analisis-otros" inputmode="decimal" placeholder="$ 0" onfocus="enfocarGastoAnalisis(this)" onblur="renderizarAnalisis()" onchange="renderizarAnalisis()" class="block border rounded p-1.5 text-sm font-bold mt-1 w-full">
           </label>
         </div>
       </div>
@@ -1093,6 +1192,7 @@
           <p id="historial-contacto-proveedor" class="text-xs text-gray-600"></p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="eliminarProveedorActual()" class="bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-xs px-2.5 py-1 rounded font-bold shadow-sm">🗑️ Borrar este Proveedor</button>
           <button type="button" onclick="enviarResumenWhatsAppProveedor()" class="bg-green-600 hover:bg-green-700 text-white text-xs px-3 py-2 rounded font-bold shadow flex items-center gap-1">📱 Enviar WhatsApp</button>
           <button type="button" onclick="enviarResumenEmailProveedor()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-2 rounded font-bold shadow flex items-center gap-1">✉️ Enviar Mail</button>
           <button type="button" onclick="cerrarHistorialProveedor()" class="bg-gray-300 text-gray-800 text-xs px-3 py-2 rounded font-bold">✕ Cerrar Ficha</button>
@@ -1344,6 +1444,8 @@
     var dbUsuarios = {};
     var dbPanificados = {};
     var dbPedidos48 = {};
+    var dbAgenda = {};
+    var agendaBorrador = [];
     var dbProductos = {};
     var productosCambioReciente = {};
     var dbInsumos = {};
@@ -1715,9 +1817,10 @@ function cargarDBRepartosSegura() {
       const consolidados = {};
 
       pedidosDiaArr.forEach(p => {
-        if (p.origen === 'despacho') return;
+        if (!p || p.origen === 'despacho') return;
         consolidados[p.producto] = (consolidados[p.producto] || 0) + p.unidades;
       });
+      if (typeof sumarPanificadosAgenda === 'function') sumarPanificadosAgenda(consolidados, fechaCuadraActiva);
 
       Object.keys(consolidados).sort().forEach(prod => {
         const opt = document.createElement('option');
@@ -2072,6 +2175,8 @@ function cargarDB(key, fallback) {
           } else if (key === 'db_recurrentes' && typeof valRemoto === 'object' && !Array.isArray(valRemoto)) {
             // Una regla borrada no puede volver desde la copia vieja de otro teléfono
             valorLocal = valRemoto;
+          } else if (key === 'db_agenda' && typeof valRemoto === 'object' && !Array.isArray(valRemoto)) {
+            valorLocal = valRemoto;
           } else if (key === 'db_productos' && typeof valRemoto === 'object' && !Array.isArray(valRemoto)) {
             valorLocal = fusionarProductosDesdeRemoto(valRemoto, valorLocal);
           } else if (key === 'db_clientes' && typeof valRemoto === 'object' && !Array.isArray(valRemoto)) {
@@ -2222,12 +2327,17 @@ function agregarNotaMostrador() {
         dbNotasMostrador = val || {};
         renderizarCuadra();
       }
-      if (key === 'db_clientes') { dbClientes = val || {}; renderizarTablaClientes(); cargarSelectorClientesReparto(); cargarBuscadorClientes(); cargarSelectorClientesRecurrentes(); }
+      if (key === 'db_clientes') { dbClientes = val || {}; renderizarTablaClientes(); cargarSelectorClientesReparto(); cargarBuscadorClientes(); cargarSelectorClientesRecurrentes(); if (typeof cargarSelectorAgendaClientes === 'function') cargarSelectorAgendaClientes(); }
       if (key === 'db_proveedores') { dbProveedores = val || {}; renderizarTablaProveedores(); cargarBuscadorProveedores(); }
       if (key === 'db_insumos') { dbInsumos = val || {}; renderizarStockInsumos(); cargarSelectorInsumosFactura(); cargarSelectorInsumosMovimiento(); }
-      if (key === 'db_panificados') { dbPanificados = val || {}; renderizarTablaPanificados(); cargarSelectorPanificadosReparto(); cargarSelectorProductosRecurrentes(); }
+      if (key === 'db_panificados') { dbPanificados = val || {}; renderizarTablaPanificados(); cargarSelectorPanificadosReparto(); cargarSelectorProductosRecurrentes(); if (typeof cargarSelectorAgendaProductos === 'function') cargarSelectorAgendaProductos(); }
       if (key === 'db_pedidos_48') { dbPedidos48 = val || {}; renderizarTablaPedidos48(); cargarSelectorCatering48(); }
-      if (key === 'db_productos') { dbProductos = val || {}; renderizarTablaCatalogo(); cargarSelectorDespachoReparto(); cargarSelectorProductosRecurrentes(); }
+      if (key === 'db_agenda') {
+        dbAgenda = val || {};
+        if (typeof renderizarCuadra === 'function') renderizarCuadra();
+        if (typeof renderizarPlanillaReparto === 'function') renderizarPlanillaReparto();
+      }
+      if (key === 'db_productos') { dbProductos = val || {}; renderizarTablaCatalogo(); cargarSelectorDespachoReparto(); cargarSelectorProductosRecurrentes(); if (typeof cargarSelectorAgendaProductos === 'function') cargarSelectorAgendaProductos(); }
       if (key === 'db_usuarios') { dbUsuarios = val || {}; renderizarTablaUsuarios(); renderizarUsuariosSelect(); }
       if (key === 'db_cajas_diarias') { dbCajasDiarias = val || {}; cargarCajasHoyUI(); renderizarReportesMensuales(); }
       if (key === 'db_egresos_caja') { dbEgresosCaja = val || {}; renderizarTablaEgresosHoy(); renderizarReportesMensuales(); }
@@ -2252,6 +2362,7 @@ function agregarNotaMostrador() {
     dbUsuarios = cargarDB('db_usuarios', window.LISTA_USUARIOS_BASE);
     dbPanificados = cargarDB('db_panificados', window.LISTA_PANIFICADOS_REPARTO_BASE);
     dbPedidos48 = cargarDB('db_pedidos_48', {});
+    dbAgenda = cargarDB('db_agenda', {});
     dbProductos = cargarDB('db_productos', window.LISTA_PRODUCTOS_BASE);
     dbClientes = cargarDB('db_clientes', {});
     dbProveedores = cargarDB('db_proveedores', {});
@@ -2285,8 +2396,7 @@ function inicializarAplicacion() {
       const inputHojaRuta = document.getElementById('hr-fecha-selector');
       if (inputHojaRuta) inputHojaRuta.value = fechaDestinoInicial;
 
-      // Inicializar fechas y validaciones de catering correctamente
-      inicializarFechasCatering();
+      inicializarFechasAgenda();
             
       inicializarFechaCuadra();
 
@@ -2318,6 +2428,7 @@ function inicializarAplicacion() {
       renderizarTablaPanificados();
       renderizarTablaPedidos48();
       cargarSelectorCatering48();
+      cargarSelectorAgendaClientes();
       renderizarTablaCatalogo();
       renderizarTablaUsuarios();
       renderizarTablaRecurrentes();
@@ -3067,20 +3178,8 @@ function eliminarPedidoRepartoGlobal(idBuscado) {
   });
 }
 
-// Función específica para eliminar pedidos de catering desde su tabla
 function eliminarPedidoCatering(idPedido) {
-  if (confirm("¿Desea eliminar este pedido de catering?")) {
-    eliminarPedidoRepartoGlobal(idPedido);
-    if (typeof renderizarTablaCateringCuadra === 'function') {
-      renderizarTablaCateringCuadra();
-    }
-    if (typeof renderizarPlanillaReparto === 'function') {
-      renderizarPlanillaReparto();
-    }
-    if (typeof renderizarCuadra === 'function') {
-      renderizarCuadra();
-    }
-  }
+  eliminarPedidoAgenda(idPedido);
 }
    function renderizarUsuariosSelect() {
       const sel = document.getElementById('select-usuario-activo');
@@ -3118,12 +3217,14 @@ function actualizarBadgeRol() {
   }
   // Aplicar filtro de interfaz para Espiga
   aplicarRestriccionesEspigaUI();
+  if (typeof precargarPanaderiaAgenda === 'function') precargarPanaderiaAgenda();
 }
 function cambiarPanaderiaActiva() {
   cargarCajasHoyUI();
   renderizarTablaEgresosHoy();
   renderizarReportesMensuales();
   renderizarCuadra();
+  if (typeof precargarPanaderiaAgenda === 'function') precargarPanaderiaAgenda();
   renderizarStockInsumos(); // <--- Clave para que filtre al cambiar arriba
   cargarSelectorInsumosMovimiento(); 
   filtrarProductosPorSucursalActiva();
@@ -3929,6 +4030,12 @@ function renderizarPlanillaReparto() {
           tbodyHojaRuta.appendChild(trHr);
         }
       });
+
+      const extraAgenda = agregarFilasAgendaEnHojaRuta(tbodyHojaRuta, fechaHojaRutaActiva, isCerrado, esEspigaRestringido);
+      totalMonto += extraAgenda.monto;
+      totalEfectivo += extraAgenda.efectivo;
+      totalCtaCte += extraAgenda.ctaCte;
+
       const elTotMonto = document.getElementById('tot-rep-monto');
       const elTotEfec = document.getElementById('tot-rep-efectivo');
       const elTotCta = document.getElementById('tot-rep-ctacte');
@@ -3939,10 +4046,12 @@ function renderizarPlanillaReparto() {
 
       let totalTransf = 0;
       pedidosHojaRuta.forEach(p => { if (p.pagado && p.medioPago !== 'Efectivo') totalTransf += p.monto; });
+      totalTransf += extraAgenda.transf;
       const elEf = document.getElementById('caja-rep-efectivo'); 
       const elTr = document.getElementById('caja-rep-transf');
       if (elEf) elEf.textContent = `$${totalEfectivo.toLocaleString()}`;
       if (elTr) elTr.textContent = `$${totalTransf.toLocaleString()}`;
+      renderizarListadoDespachoAgenda();
     }
   function deshacerCobroPedido(pedidoId) {
   const fechaHojaRutaActiva = document.getElementById('hr-fecha-selector').value || fechaActual;
@@ -4085,6 +4194,7 @@ function guardarNodoProducto(nombre, datos) {
         if (!p || p.origen === 'despacho' || p.origen === 'catering-mostrador') return;
         consolidados[p.producto] = (consolidados[p.producto] || 0) + p.unidades;
       });
+      sumarPanificadosAgenda(consolidados, fechaCuadraActiva);
 
       const remanentesDia = (dbRemanentesCuadra && dbRemanentesCuadra[fechaCuadraActiva]) || [];
       const listaRemanentes = Array.isArray(remanentesDia) ? remanentesDia : Object.values(remanentesDia);
@@ -4151,17 +4261,31 @@ function guardarNodoProducto(nombre, datos) {
         notasHtml += `<li style="margin-bottom: 6px; font-size: 12px; color: #374151; font-weight: 500;">${textoLimpio}${badgeSucursalPrint}</li>`;
       });
 
-      if (notasArr.length === 0) {
+      const hayDespachoAgenda = gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === 'despacho').length > 0;
+      if (notasArr.length === 0 && !hayDespachoAgenda) {
         notasHtml = '<p style="color: #9ca3af; font-style: italic; margin: 0; font-size: 12px;">Sin notas ni pedidos especiales registrados.</p>';
       }
 
       // 3. Pedidos Catering / Anticipados
       let cateringHtml = '';
       const cateringItems = pedidosHoy.filter(p => p && p.origen === 'catering-mostrador');
+      gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) !== 'despacho' && origenProductoAgenda(it.producto) !== 'panificado').forEach(grupo => {
+        grupo.items.forEach(item => {
+          const tel = grupo.pedido.telefono ? ` (Tel: ${grupo.pedido.telefono})` : '';
+          const obs = grupo.pedido.observaciones ? ` · ${grupo.pedido.observaciones}` : '';
+          cateringItems.push({
+            clienteNombre: `${grupo.pedido.clienteNombre || '-'}${tel}${obs}`,
+            producto: item.producto,
+            unidades: item.unidades,
+            fechaRetiro: grupo.pedido.fechaEntrega,
+            sucursal: ''
+          });
+        });
+      });
       cateringItems.sort((a, b) => (a.clienteNombre || '').localeCompare(b.clienteNombre || ''));
 
       if (cateringItems.length === 0) {
-        cateringHtml = '<p style="color: #9ca3af; font-style: italic; margin: 0; font-size: 12px;">Sin pedidos de catering programados para esta fecha.</p>';
+        cateringHtml = '<p style="color: #9ca3af; font-style: italic; margin: 0; font-size: 12px;">Sin encargues de 48 horas para esta fecha.</p>';
       } else {
         let cateringRows = '';
         cateringItems.forEach(item => {
@@ -4176,7 +4300,7 @@ function guardarNodoProducto(nombre, datos) {
           `;
         });
         cateringHtml = `
-          <table style="width: 100%; border-collapse: collapse; border: 2px solid #111827; background-color: #ffffff;">
+          <div class="seccion-junta"><table style="width: 100%; border-collapse: collapse; border: 2px solid #111827; background-color: #ffffff;">
             <thead>
               <tr style="background-color: #1e3a8a; color: #ffffff;">
                 <th style="padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; border: 1.5px solid #111827;">Cliente / Teléfono</th>
@@ -4186,9 +4310,12 @@ function guardarNodoProducto(nombre, datos) {
               </tr>
             </thead>
             <tbody>${cateringRows}</tbody>
-          </table>
+          </table></div>
         `;
       }
+
+      const bloqueDespacho = htmlBloqueAgendaDespacho(fechaCuadraActiva);
+      const bloqueEncarguesPan = htmlBloqueAgendaPanificados(fechaCuadraActiva);
 
       const areaImp = document.getElementById('area-impresion');
       areaImp.innerHTML = `
@@ -4196,6 +4323,8 @@ function guardarNodoProducto(nombre, datos) {
           #area-impresion table { border-collapse: collapse !important; border: 2px solid #111827 !important; }
           #area-impresion th, #area-impresion td { border: 1.5px solid #1f2937 !important; }
           #area-impresion .caja-print { border: 2px solid #111827 !important; }
+          #area-impresion h2 { break-after: avoid; page-break-after: avoid; }
+          #area-impresion .seccion-junta { break-inside: avoid; page-break-inside: avoid; }
         </style>
         <div style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; color: #111827;">
           <div style="border-bottom: 3px solid #78350f; padding-bottom: 12px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end;">
@@ -4222,13 +4351,15 @@ function guardarNodoProducto(nombre, datos) {
             </table>
           </div>
 
-          <div class="caja-print" style="border: 2px solid #111827; border-radius: 6px; padding: 16px; background-color: #fafafa; margin-bottom: 24px;">
-            <h2 style="font-size: 13px; font-weight: 700; color: #374151; margin: 0 0 10px 0; text-transform: uppercase;">2. Pedidos Mostrador</h2>
-            <ul style="padding-left: 20px; margin: 0;">${notasHtml}</ul>
+          <div class="caja-print seccion-junta" style="border: 2px solid #111827; border-radius: 6px; padding: 16px; background-color: #fafafa; margin-bottom: 24px;">
+            <h2 style="font-size: 13px; font-weight: 700; color: #374151; margin: 0 0 10px 0; text-transform: uppercase;">2. Despacho y mostrador</h2>
+            ${notasHtml ? `<ul style="padding-left: 20px; margin: 0 0 12px 0;">${notasHtml}</ul>` : ''}
+            ${bloqueDespacho}
           </div>
 
-          <div style="margin-bottom: 24px;">
-            <h2 style="font-size: 13px; font-weight: 700; color: #374151; margin: 0 0 10px 0; text-transform: uppercase;">3. Pedidos Catering / Anticipados</h2>
+          <div class="seccion-junta" style="margin-bottom: 24px;">
+            <h2 style="font-size: 13px; font-weight: 700; color: #374151; margin: 0 0 10px 0; text-transform: uppercase;">3. Encargues y pedidos anticipados</h2>
+            ${bloqueEncarguesPan}
             ${cateringHtml}
           </div>
         </div>
@@ -4242,7 +4373,9 @@ function imprimirReparto() {
   let rawData = dbRepartos[fechaHojaRutaActiva];
   const pedidosHoy = Array.isArray(rawData) ? rawData : (rawData ? Object.values(rawData) : []);
   
-  if (pedidosHoy.length === 0) {
+  const agendaRuta = pedidosAgendaEntrega(fechaHojaRutaActiva, 'reparto');
+  const pedidosImpresos = pedidosHoy.filter(p => p && p.origen !== 'catering-mostrador');
+  if (pedidosImpresos.length === 0 && agendaRuta.length === 0) {
     alert("No hay pedidos cargados para la fecha seleccionada.");
     return;
   }
@@ -4250,11 +4383,29 @@ function imprimirReparto() {
   const agrupadoClientes = {};
   let totalGeneral = 0;
 
-  pedidosHoy.forEach(p => {
+  pedidosImpresos.forEach(p => {
     totalGeneral += p.monto;
     if (!agrupadoClientes[p.clienteNombre]) agrupadoClientes[p.clienteNombre] = { items: [], total: 0 };
     agrupadoClientes[p.clienteNombre].items.push(p);
     agrupadoClientes[p.clienteNombre].total += p.monto;
+  });
+
+  agendaRuta.forEach(ped => {
+    const nota = [ped.telefono ? `Tel ${ped.telefono}` : '', ped.observaciones || ''].filter(Boolean).join(' · ');
+    const clave = `${ped.clienteNombre || 'Sin nombre'}${nota ? ' — ' + nota : ''} (Agenda)`;
+    if (!agrupadoClientes[clave]) agrupadoClientes[clave] = { items: [], total: 0 };
+    (ped.items || []).forEach(it => {
+      const linea = {
+        producto: it.producto,
+        origen: 'agenda-reparto',
+        unidades: it.unidades,
+        precioUnitario: Number(it.precioUnitario) || 0,
+        monto: Number(it.monto) || 0
+      };
+      totalGeneral += linea.monto;
+      agrupadoClientes[clave].items.push(linea);
+      agrupadoClientes[clave].total += linea.monto;
+    });
   });
 
   let clientesHtml = '';
@@ -4265,7 +4416,7 @@ function imprimirReparto() {
       itemsHtml += `
         <tr style="border-bottom: 1px solid #e5e7eb;">
           <td style="padding: 8px 10px; font-size: 12px; font-weight: 600; color: #111827;">${it.producto}</td>
-          <td style="width: 15%; padding: 8px 10px; text-align: center; font-size: 11px; font-weight: 700; color: #4b5563;">${it.origen === 'despacho' ? 'Despacho' : 'Cuadra'}</td>
+          <td style="width: 15%; padding: 8px 10px; text-align: center; font-size: 11px; font-weight: 700; color: #4b5563;">${it.origen === 'despacho' ? 'Despacho' : (it.origen === 'agenda-reparto' ? 'Agenda' : 'Cuadra')}</td>
           <td style="width: 15%; padding: 8px 10px; text-align: center; font-size: 13px; font-weight: 800; color: #1e3a8a;">${it.unidades} un.</td>
           <td style="width: 18%; padding: 8px 10px; text-align: right; font-size: 12px; color: #374151;">$${it.precioUnitario.toLocaleString()}</td>
           <td style="width: 20%; padding: 8px 10px; text-align: right; font-size: 13px; font-weight: 800; color: #78350f;">$${it.monto.toLocaleString()}</td>
@@ -4494,6 +4645,7 @@ function renderizarCuadra() {
         if (p.origen === 'despacho' || p.origen === 'catering-mostrador') return;
         consolidados[p.producto] = (consolidados[p.producto] || 0) + (p.unidades || 0);
       });
+      sumarPanificadosAgenda(consolidados, fechaCuadraActiva);
 
       const remanentesDia = dbRemanentesCuadra[fechaCuadraActiva] || [];
       remanentesDia.forEach(r => {
@@ -4577,7 +4729,8 @@ function renderizarCuadra() {
           listaNotas.appendChild(li);
         });
 
-        if (notasArr.length === 0) {
+        const hayDespachoAgenda = gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === 'despacho').length > 0;
+        if (notasArr.length === 0 && !hayDespachoAgenda) {
           listaNotas.innerHTML = '<li class="text-sm text-gray-400 italic list-none">Sin pedidos especiales registrados para esta fecha.</li>';
         }
       }
@@ -4586,6 +4739,7 @@ function renderizarCuadra() {
       if (selectRemanente && document.activeElement !== selectRemanente) {
         cargarSelectorRemanentesCuadra();
       }
+      renderizarPedidosProduccionAgenda();
     }
    function guardarCliente() {
       const nombreInput = document.getElementById('cli-nombre');
@@ -4628,6 +4782,7 @@ function renderizarCuadra() {
     }
 function conceptoMovimientoCliente(m) {
   if (m.origen === 'reparto') return `Pedido: ${m.producto} (${m.unidades} un.)`;
+  if (m.origen === 'agenda') return `Agenda: ${m.producto}`;
   return m.tipoReal === 'debito' ? `Cargo manual: ${m.medio}` : `Pago (${m.medio})`;
 }
 
@@ -4642,7 +4797,7 @@ function pesosCuenta(n) {
 }
 
 function conceptoCortoCliente(m) {
-  if (m.origen === 'reparto') {
+  if (m.origen === 'reparto' || m.origen === 'agenda') {
     const prod = m.producto || 'Pedido';
     return m.unidades ? `${prod} x${m.unidades}` : prod;
   }
@@ -4713,6 +4868,29 @@ function obtenerMovimientosCuentaCliente(cliId) {
             editable: false
           });
         }
+      });
+    });
+  }
+
+  if (dbAgenda && typeof dbAgenda === 'object') {
+    Object.values(dbAgenda).forEach(ped => {
+      if (!ped || ped.modalidad !== 'reparto' || ped.clienteId !== cliId || ped.pagado) return;
+      if (dbRepartosCerrados[ped.fechaEntrega] !== true) return;
+      const items = Array.isArray(ped.items) ? ped.items : [];
+      const monto = items.reduce((suma, it) => suma + (Number(it && it.monto) || 0), 0);
+      const detalle = items.map(it => `${it.producto} x${it.unidades}`).join(', ');
+      movs.push({
+        id: ped.id,
+        origen: 'agenda',
+        fechaOriginal: ped.fechaEntrega,
+        fecha: ped.fechaEntrega,
+        producto: detalle || 'Pedido de agenda',
+        unidades: '',
+        medio: '',
+        tipoReal: 'debito',
+        debito: monto,
+        credito: 0,
+        editable: false
       });
     });
   }
@@ -5386,14 +5564,6 @@ function limpiarFiltroFechasCtaCte() {
         `;
         tbody.appendChild(tr);
       });
-
-      const trBorrar = document.createElement('tr');
-      trBorrar.innerHTML = `
-        <td colspan="6" class="p-3 text-right bg-gray-50 border-t">
-          <button type="button" onclick="eliminarProveedorActual()" class="bg-red-600 text-white text-xs px-3 py-1.5 rounded font-bold hover:bg-red-700">🗑️ Borrar este Proveedor</button>
-        </td>
-      `;
-      tbody.appendChild(trBorrar);
     }
 
     function eliminarProveedorActual() {
@@ -6622,6 +6792,23 @@ function verificarCierreAutomaticoGlobal() {
       return signo + '$ ' + Math.abs(numero).toLocaleString('es-AR', { maximumFractionDigits: 0 });
     }
 
+    function enfocarGastoAnalisis(input) {
+      if (!input) return;
+      const numero = limpiarValorMoneda(input.value);
+      input.value = numero ? String(Math.round(numero)) : '';
+    }
+
+    function pintarGastosAnalisis() {
+      ['analisis-sueldos', 'analisis-alquileres', 'analisis-impuestos', 'analisis-otros'].forEach(id => {
+        const input = document.getElementById(id);
+        if (!input || document.activeElement === input) return;
+        const crudo = String(input.value || '').trim();
+        if (!crudo) return;
+        const numero = Math.round(limpiarValorMoneda(crudo));
+        input.value = '$ ' + numero.toLocaleString('es-AR', { maximumFractionDigits: 0 });
+      });
+    }
+
     function cantAnalisis(valor) {
       return (Number(valor) || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 });
     }
@@ -6648,6 +6835,7 @@ function verificarCierreAutomaticoGlobal() {
       const anterior = resumirPeriodoAnalisis(desdeAnterior, hastaAnterior);
       const gastos = resumirGastosProveedores(desde, hasta);
       const gastosAnteriores = resumirGastosProveedores(desdeAnterior, hastaAnterior);
+      pintarGastosAnalisis();
       const sueldos = limpiarValorMoneda(document.getElementById('analisis-sueldos')?.value);
       const alquileres = limpiarValorMoneda(document.getElementById('analisis-alquileres')?.value);
       const impuestos = limpiarValorMoneda(document.getElementById('analisis-impuestos')?.value);
@@ -6718,12 +6906,12 @@ function verificarCierreAutomaticoGlobal() {
           <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
             <div class="text-[10px] font-bold text-amber-800 uppercase">Panificados</div>
             <div class="text-xl font-black text-amber-950 whitespace-nowrap">${cantAnalisis(actual.cantPan)}</div>
-            <div class="text-[10px] text-gray-500">unidades cargadas</div>
+            <div class="text-[10px] text-gray-500">unidades · ingreso ${pesosAnalisis(actual.ingresoPan)} · medio ${pesosAnalisis(medioPan)}</div>
           </div>
           <div class="bg-white border rounded-xl p-3">
-            <div class="text-[10px] font-bold text-gray-500 uppercase">Ingreso panificados</div>
-            <div class="text-xl font-black whitespace-nowrap">${pesosAnalisis(actual.ingresoPan)}</div>
-            <div class="text-[10px] text-gray-500">medio ${pesosAnalisis(medioPan)} por unidad</div>
+            <div class="text-[10px] font-bold text-gray-500 uppercase">Ingreso total</div>
+            <div class="text-xl font-black whitespace-nowrap">${pesosAnalisis(totalVista)}</div>
+            <div class="text-[10px] text-gray-500 leading-tight">${soloEspiga ? 'La Espiga de Oro' : 'Alem ' + pesosAnalisis(actual.alem) + '<br>Espiga ' + pesosAnalisis(actual.espiga) + '<br>Reparto ' + pesosAnalisis(actual.reparto)}</div>
           </div>
           <div class="bg-white border rounded-xl p-3">
             <div class="text-[10px] font-bold text-gray-500 uppercase">Ingreso medio diario</div>
@@ -6774,7 +6962,7 @@ function verificarCierreAutomaticoGlobal() {
           <div class="bg-white border rounded-xl p-3 ${resultado < 0 ? 'border-red-300' : 'border-green-300'}">
             <div class="text-[10px] font-bold text-gray-500 uppercase">Resultado</div>
             <div class="text-xl font-black whitespace-nowrap ${colorDelta(resultado)}">${pesosAnalisis(resultado)}</div>
-            <div class="text-[10px] text-gray-500">ingresos menos todos los gastos</div>
+            <div class="text-[10px] text-gray-500">ingresos ${pesosAnalisis(totalVista)} menos gastos</div>
           </div>
         </div>
         <div class="bg-white rounded-xl shadow border overflow-x-auto">
@@ -7584,110 +7772,1111 @@ function generarRespaldoAutomaticoCierre() {
         }
       }
     }
-// 1. Inicializar fechas por defecto al cargar la app
-function inicializarFechasCatering() {
-  const hoyStr = new Date().toISOString().split('T')[0];
-  const inputCarga = document.getElementById('cat-fecha-carga');
-  const inputRetiro = document.getElementById('cat-fecha-retiro');
-  
-  if (inputCarga && !inputCarga.value) inputCarga.value = hoyStr;
-  
-  if (inputRetiro && !inputRetiro.value) {
-    const futuro = new Date();
-    futuro.setDate(futuro.getDate() + 2); // Por defecto 2 días despues para cumplir las 48hs
-    inputRetiro.value = futuro.toISOString().split('T')[0];
-  }
-  actualizarCalculoProduccionCatering();
+function diasDeAnticipacion(desde, hasta) {
+  if (!desde || !hasta || !/^\d{4}-\d{2}-\d{2}$/.test(desde) || !/^\d{4}-\d{2}-\d{2}$/.test(hasta)) return NaN;
+  const a = desde.split('-').map(Number);
+  const b = hasta.split('-').map(Number);
+  const t1 = new Date(a[0], a[1] - 1, a[2]).getTime();
+  const t2 = new Date(b[0], b[1] - 1, b[2]).getTime();
+  return Math.round((t2 - t1) / 86400000);
 }
 
-// 2. Calcular automáticamente la fecha en que entra a producción (1 día antes del retiro)
-function calcularFechaProduccionStr(fechaRetiroStr) {
-  if (!fechaRetiroStr) return '';
-  const [anio, mes, dia] = fechaRetiroStr.split('-').map(Number);
-  const fechaRetiro = new Date(anio, mes - 1, dia);
-  fechaRetiro.setDate(fechaRetiro.getDate() - 1); // Producción el día anterior
-  return fechaRetiro.toISOString().split('T')[0];
+function fechaProduccionAgenda(fechaEntrega, tipo) {
+  return sumarDiasISO(fechaEntrega, tipo === '48h' ? -2 : -1);
 }
 
-function actualizarCalculoProduccionCatering() {
-  const fechaRetiro = document.getElementById('cat-fecha-retiro').value;
-  const labelInfo = document.getElementById('label-info-produccion-auto');
-  if (!labelInfo) return;
-
-  if (!fechaRetiro) {
-    labelInfo.textContent = "⚙️ Seleccione fecha de retiro.";
-    return;
-  }
-
-  const fechaProd = calcularFechaProduccionStr(fechaRetiro);
-  labelInfo.textContent = `⚙️ Producción en Cuadra programada automáticamente para: ${fechaProd} (Día previo al retiro)`;
+function normalizarNombreAgenda(nombre) {
+  return String(nombre || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 }
 
-// 3. Validar regla de 48 horas basada en la fecha de carga vs fecha de retiro
-function validarAnticipacionCatering(fechaCargaStr, fechaRetiroStr, nombreProducto) {
-  const [aC, mC, dC] = fechaCargaStr.split('-').map(Number);
-  const [aR, mR, dR] = fechaRetiroStr.split('-').map(Number);
-  const fCarga = new Date(aC, mC - 1, dC);
-  const fRetiro = new Date(aR, mR - 1, dR);
+function esExcepcion48Despacho(nombre) {
+  const n = normalizarNombreAgenda(nombre);
+  const frases = ['pan de salvado', 'pan integral', 'galletita', 'cremona', 'chicharron', 'factura'];
+  if (frases.some(frase => n.indexOf(frase) !== -1)) return true;
+  const sinMedida = n.replace(/\b(kg|kgs|kilo|kilos|docena|docenas|unid|unidades|unidad|bolsa)\b/g, '').replace(/\s+/g, ' ').trim();
+  return sinMedida === 'pan';
+}
 
-  const diffTiempo = fRetiro - fCarga;
-  const diffDias = Math.round(diffTiempo / (1000 * 60 * 60 * 24));
+function catalogoAgenda(nombre) {
+  const en48 = dbPedidos48 && dbPedidos48[nombre] && typeof dbPedidos48[nombre] === 'object';
+  const enPan = dbPanificados && dbPanificados[nombre] && typeof dbPanificados[nombre] === 'object';
+  const enDesp = dbProductos && dbProductos[nombre] && typeof dbProductos[nombre] === 'object';
+  if (en48) return { tipo: '48h', origen: '48h', datos: dbPedidos48[nombre] };
+  if (enDesp && esExcepcion48Despacho(nombre)) return { tipo: '48h', origen: 'despacho', datos: dbProductos[nombre] };
+  if (enPan) return { tipo: 'panificado', origen: 'panificado', datos: dbPanificados[nombre] };
+  if (enDesp) return { tipo: 'panificado', origen: 'despacho', datos: dbProductos[nombre] };
+  return null;
+}
 
-  if (diffDias < 2) {
-    return {
-      valido: false,
-      mensaje: `⚠️ El producto "${nombreProducto}" requiere al menos 48 horas de anticipación entre la fecha de carga y la fecha de retiro por los tiempos de descanso de masa.`
-    };
+function tipoProductoAgenda(nombre) {
+  const cat = catalogoAgenda(nombre);
+  return cat ? cat.tipo : '';
+}
+
+function precioSugeridoAgenda(nombre, cant) {
+  const cat = catalogoAgenda(nombre);
+  if (!cat) return 0;
+  if (cat.origen === 'despacho') return Number(cat.datos.mostrador) || 0;
+  const n = Number(cant);
+  if (!n || n <= 0) return 0;
+  const datos = cat.datos;
+  return n > (Number(datos.unidPorPaq) || 1) ? (Number(datos.mayor) || 0) : (Number(datos.menor) || 0);
+}
+
+function textoPrecioCatalogo(cat) {
+  if (!cat) return '';
+  if (cat.origen === 'despacho') {
+    const despacho = Number(cat.datos && cat.datos.mostrador) || 0;
+    return 'despacho $' + despacho.toLocaleString('es-AR');
   }
-  return { valido: true };
+  const menor = Number(cat.datos && cat.datos.menor) || 0;
+  const mayor = Number(cat.datos && cat.datos.mayor) || 0;
+  return '$' + menor.toLocaleString('es-AR') + ' / $' + mayor.toLocaleString('es-AR');
+}
+
+function pedidosAgendaLista() {
+  if (!dbAgenda || typeof dbAgenda !== 'object') return [];
+  return Object.values(dbAgenda).filter(ped => ped && ped.id && Array.isArray(ped.items));
+}
+
+function pedidosCateringLegacy() {
+  const salida = [];
+  Object.entries(dbRepartos || {}).forEach(([fecha, nodo]) => {
+    const arr = Array.isArray(nodo) ? nodo : Object.values(nodo || {});
+    arr.forEach(p => {
+      if (!p || p.origen !== 'catering-mostrador') return;
+      salida.push(Object.assign({}, p, { fechaProduccion: p.fechaProduccion || fecha }));
+    });
+  });
+  return salida;
+}
+
+function pedidosAgendaDeProduccion(fecha, tipo) {
+  const lista = [];
+  pedidosAgendaLista().forEach(ped => {
+    const items = ped.items.filter(it => it && it.tipo === tipo && it.fechaProduccion === fecha);
+    if (items.length) lista.push({ pedido: ped, items: items });
+  });
+  lista.sort((a, b) => (a.pedido.clienteNombre || '').localeCompare(b.pedido.clienteNombre || '', 'es', { sensitivity: 'base' }));
+  return lista;
+}
+
+function pedidosAgendaEntrega(fecha, modalidad) {
+  return pedidosAgendaLista()
+    .filter(ped => ped.fechaEntrega === fecha && ped.modalidad === modalidad)
+    .sort((a, b) => (a.clienteNombre || '').localeCompare(b.clienteNombre || '', 'es', { sensitivity: 'base' }));
+}
+
+function origenProductoAgenda(nombre) {
+  const cat = catalogoAgenda(nombre);
+  return cat ? cat.origen : '';
+}
+
+function gruposAgendaProduccion(fecha, aceptar) {
+  const lista = [];
+  pedidosAgendaLista().forEach(ped => {
+    const items = (ped.items || []).filter(it => it && it.fechaProduccion === fecha && aceptar(it));
+    if (items.length) lista.push({ pedido: ped, items: items });
+  });
+  lista.sort((a, b) => (a.pedido.clienteNombre || '').localeCompare(b.pedido.clienteNombre || '', 'es', { sensitivity: 'base' }));
+  return lista;
+}
+
+function sumarPanificadosAgenda(consolidados, fecha) {
+  if (!consolidados) return;
+  gruposAgendaProduccion(fecha, it => origenProductoAgenda(it.producto) === 'panificado').forEach(grupo => {
+    grupo.items.forEach(it => {
+      consolidados[it.producto] = (consolidados[it.producto] || 0) + (Number(it.unidades) || 0);
+    });
+  });
+}
+
+function montoItemAgenda(it) {
+  return Number(it && it.monto) || 0;
+}
+
+function persistirAgenda(id, datos) {
+  if (!dbAgenda || typeof dbAgenda !== 'object') dbAgenda = {};
+  if (datos) dbAgenda[id] = datos;
+  else delete dbAgenda[id];
+  localStorage.setItem('db_agenda', JSON.stringify(dbAgenda));
+  if (typeof rtdb !== 'undefined' && rtdb) {
+    const ref = rtdb.ref('db_agenda/' + id);
+    const op = datos ? ref.set(datos) : ref.remove();
+    op.catch(err => console.warn(err));
+  }
+}
+
+function refrescarVistasAgenda() {
+  if (typeof renderizarCuadra === 'function') renderizarCuadra();
+  if (typeof renderizarPlanillaReparto === 'function') renderizarPlanillaReparto();
+  if (typeof renderizarTablaClientes === 'function') renderizarTablaClientes();
+  if (typeof clienteSeleccionadoId !== 'undefined' && clienteSeleccionadoId && typeof renderizarTablaHistorialCliente === 'function') {
+    renderizarTablaHistorialCliente();
+  }
+}
+
+function inicializarFechasAgenda(forzar) {
+  const hoy = (typeof obtenerFechaHoyLocal === 'function') ? obtenerFechaHoyLocal() : '';
+  const carga = document.getElementById('agenda-fecha-carga');
+  const entrega = document.getElementById('agenda-fecha-entrega');
+  if (carga && hoy && (forzar || !carga.value)) carga.value = hoy;
+  if (entrega && hoy && (forzar || !entrega.value)) entrega.value = sumarDiasISO(hoy, 2);
+  renderizarBorradorAgenda();
+  actualizarAvisoAgenda();
+  precargarPanaderiaAgenda();
+}
+
+function etiquetaPanaderiaAgenda(sucursal) {
+  if (sucursal === 'espiga') return 'La Espiga de Oro';
+  return 'La Casa del Pan';
+}
+
+function textoModoAgenda(modalidad, sucursal) {
+  if (modalidad === 'despacho' && sucursal === 'espiga') return 'Despacho Espiga';
+  if (modalidad === 'despacho') return 'Despacho';
+  if (modalidad === 'reparto') return 'Reparto';
+  return 'Catering';
+}
+
+function aplicarPanaderiaEnFormularioAgenda(sucursal, precargarModalidad) {
+  const valor = sucursal === 'espiga' ? 'espiga' : 'alem';
+  const hid = document.getElementById('agenda-sucursal');
+  if (hid) hid.value = valor;
+  const vista = document.getElementById('agenda-panaderia-vista');
+  if (vista) vista.textContent = 'Panadería: ' + etiquetaPanaderiaAgenda(valor);
+  const sel = document.getElementById('agenda-modalidad');
+  if (!sel) return;
+  const optDesp = sel.querySelector('option[value="despacho"]');
+  if (optDesp) optDesp.textContent = valor === 'espiga' ? 'Despacho Espiga' : 'Despacho (retiro en el local)';
+  if (precargarModalidad) sel.value = valor === 'espiga' ? 'despacho' : '';
+}
+
+function precargarPanaderiaAgenda() {
+  const editId = document.getElementById('agenda-edit-id')?.value || '';
+  const legacyId = document.getElementById('agenda-legacy-id')?.value || '';
+  if (editId || legacyId) return;
+  const sucursal = (typeof obtenerSucursalActiva === 'function') && obtenerSucursalActiva() === 'espiga' ? 'espiga' : 'alem';
+  const anterior = document.getElementById('agenda-sucursal')?.value || '';
+  const sel = document.getElementById('agenda-modalidad');
+  aplicarPanaderiaEnFormularioAgenda(sucursal, false);
+  if (!sel) return;
+  if (sucursal === 'espiga') sel.value = 'despacho';
+  else if (anterior === 'espiga') sel.value = '';
+}
+
+function cargarSelectorAgendaProductos(productoExtra) {
+  const sel = document.getElementById('agenda-producto');
+  if (!sel) return;
+  const conservar = productoExtra || sel.value;
+  const vistos = {};
+  const grupos = {
+    h48: [],
+    pan: [],
+    desp24: [],
+    desp48: []
+  };
+  function sumarOpcion(nombre) {
+    if (!nombre || vistos[nombre]) return;
+    const cat = catalogoAgenda(nombre);
+    if (!cat) return;
+    vistos[nombre] = true;
+    if (cat.origen === 'despacho' && cat.tipo === '48h') grupos.desp48.push(nombre);
+    else if (cat.tipo === '48h') grupos.h48.push(nombre);
+    else if (cat.origen === 'despacho') grupos.desp24.push(nombre);
+    else grupos.pan.push(nombre);
+  }
+  Object.keys(dbPedidos48 || {}).forEach(sumarOpcion);
+  Object.keys(dbProductos || {}).forEach(sumarOpcion);
+  Object.keys(dbPanificados || {}).forEach(sumarOpcion);
+  const ordenar = (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' });
+  grupos.h48.sort(ordenar);
+  grupos.pan.sort(ordenar);
+  grupos.desp24.sort(ordenar);
+  grupos.desp48.sort(ordenar);
+
+  sel.innerHTML = '';
+  const vacio = document.createElement('option');
+  vacio.value = '';
+  vacio.textContent = '-- Producto --';
+  sel.appendChild(vacio);
+
+  function agregarGrupo(etiqueta, nombres) {
+    if (!nombres.length) return;
+    const grupo = document.createElement('optgroup');
+    grupo.label = etiqueta;
+    nombres.forEach(nombre => {
+      const opt = document.createElement('option');
+      opt.value = nombre;
+      opt.textContent = nombre + ' · ' + textoPrecioCatalogo(catalogoAgenda(nombre));
+      grupo.appendChild(opt);
+    });
+    sel.appendChild(grupo);
+  }
+  agregarGrupo('Pedidos de 48 horas', grupos.h48);
+  agregarGrupo('Despacho con regla de 48 horas', grupos.desp48);
+  agregarGrupo('Productos Panificados (24 horas)', grupos.pan);
+  agregarGrupo('Catálogo Despacho (24 horas)', grupos.desp24);
+
+  if (conservar) sel.value = conservar;
 }
 
 function cargarSelectorCatering48(productoExtra) {
-  const sel = document.getElementById('cat-producto');
+  cargarSelectorAgendaProductos(productoExtra);
+}
+
+function cargarSelectorAgendaClientes() {
+  const sel = document.getElementById('agenda-cliente');
   if (!sel) return;
-  const conservar = productoExtra || sel.value;
-  sel.innerHTML = '';
+  const actual = sel.value;
+  sel.innerHTML = '<option value="">-- Escribir a mano, o elegir cliente --</option>';
+  Object.values(dbClientes || {})
+    .filter(cli => cli && cli.id)
+    .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' }))
+    .forEach(cli => {
+      const opt = document.createElement('option');
+      opt.value = cli.id;
+      opt.textContent = cli.nombre || cli.id;
+      sel.appendChild(opt);
+    });
+  if (actual) sel.value = actual;
+}
 
-  const nombres = Object.keys(dbPedidos48 || {})
-    .filter(nombre => dbPedidos48[nombre] && typeof dbPedidos48[nombre] === 'object')
-    .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+function completarAgendaDesdeCliente() {
+  const sel = document.getElementById('agenda-cliente');
+  const cli = sel && dbClientes ? dbClientes[sel.value] : null;
+  if (!cli) return;
+  const nombre = document.getElementById('agenda-nombre');
+  const tel = document.getElementById('agenda-telefono');
+  const obs = document.getElementById('agenda-obs');
+  if (nombre) nombre.value = cli.nombre || '';
+  if (tel) tel.value = cli.telefono || '';
+  if (obs && !obs.value.trim() && cli.direccion) obs.value = cli.direccion;
+  guardarCambiosCabeceraAgenda();
+}
 
-  if (!nombres.length && !conservar) {
-    const vacio = document.createElement('option');
-    vacio.value = '';
-    vacio.textContent = '-- Cargá productos en Pedidos de 48 horas --';
-    sel.appendChild(vacio);
+function actualizarPrecioAgenda() {
+  const nombre = document.getElementById('agenda-producto')?.value;
+  const cant = parseFloat(document.getElementById('agenda-cantidad')?.value);
+  const input = document.getElementById('agenda-precio');
+  if (!input) return;
+  if (!nombre || isNaN(cant) || cant <= 0) {
+    input.value = '';
+    return;
+  }
+  input.value = precioSugeridoAgenda(nombre, cant);
+  actualizarAvisoAgenda();
+}
+
+function datosCabeceraAgenda() {
+  const selCliente = document.getElementById('agenda-cliente')?.value || '';
+  const cli = selCliente && dbClientes ? dbClientes[selCliente] : null;
+  return {
+    editId: document.getElementById('agenda-edit-id')?.value || '',
+    legacyId: document.getElementById('agenda-legacy-id')?.value || '',
+    nombre: document.getElementById('agenda-nombre')?.value.trim() || '',
+    telefono: document.getElementById('agenda-telefono')?.value.trim() || '',
+    observaciones: document.getElementById('agenda-obs')?.value.trim() || '',
+    modalidad: document.getElementById('agenda-modalidad')?.value || '',
+    sucursal: document.getElementById('agenda-sucursal')?.value === 'espiga' ? 'espiga' : 'alem',
+    fechaCarga: document.getElementById('agenda-fecha-carga')?.value || '',
+    fechaEntrega: document.getElementById('agenda-fecha-entrega')?.value || '',
+    cli: cli
+  };
+}
+
+function errorPedidoAgenda(cab, items) {
+  if (!cab.nombre) return 'Ingresá el nombre del cliente.';
+  if (cab.modalidad !== 'reparto' && cab.modalidad !== 'despacho') return 'Elegí si el pedido es de reparto o de despacho.';
+  if (!cab.fechaCarga || !cab.fechaEntrega) return 'Completá la fecha de carga y la fecha de entrega.';
+  if (cab.fechaEntrega < cab.fechaCarga) return 'La fecha de entrega no puede ser anterior a la fecha de carga.';
+  if (!items.length) return 'Agregá al menos un producto.';
+  const dias = diasDeAnticipacion(cab.fechaCarga, cab.fechaEntrega);
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.tipo === '48h' && dias < 2) return `"${it.producto}" necesita al menos 48 horas entre la carga y la entrega.`;
+  }
+  return '';
+}
+
+function actualizarAvisoAgenda(mensaje) {
+  const label = document.getElementById('label-info-produccion-auto');
+  const aviso = document.getElementById('agenda-aviso-fechas');
+  const modo = document.getElementById('agenda-modo');
+  const btn = document.getElementById('btn-cancelar-edicion-agenda');
+  const editId = document.getElementById('agenda-edit-id')?.value || '';
+  const legacyId = document.getElementById('agenda-legacy-id')?.value || '';
+  const nombre = document.getElementById('agenda-nombre')?.value.trim() || '';
+  const activo = !!(editId || legacyId);
+  if (btn) btn.classList.toggle('hidden', !activo);
+  if (modo) {
+    if (activo) {
+      modo.classList.remove('hidden');
+      modo.textContent = 'Editando el pedido' + (nombre ? ' de ' + nombre : '') + '. Cada cambio se guarda solo. «Nuevo pedido» empieza otro.';
+    } else {
+      modo.classList.add('hidden');
+      modo.textContent = '';
+    }
+  }
+  if (!agendaBorrador.length) {
+    if (label) label.textContent = mensaje || 'Completá el cliente y agregá un renglón: el pedido se guarda solo.';
+    if (aviso) aviso.textContent = '24 horas (panificados y despacho): cuadra el día anterior. 48 horas: cuadra dos días antes, con al menos 2 días entre la carga y la entrega.';
+    return;
+  }
+  const texto = agendaBorrador.map(it => `${it.producto}: ${formatearFechaProduccion(it.fechaProduccion)}`).join(' · ');
+  const prefijo = mensaje ? (mensaje + ' ') : (activo ? 'Pedido guardado. ' : '');
+  if (label) label.textContent = prefijo + 'Producción en cuadra: ' + texto;
+  if (aviso) aviso.textContent = texto;
+}
+
+function renderizarBorradorAgenda() {
+  const tbody = document.getElementById('agenda-borrador');
+  if (!tbody) return;
+  if (!agendaBorrador.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="p-2 text-center text-gray-400 italic">Todavía no hay renglones en este pedido.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = agendaBorrador.map((it, indice) => `
+    <tr class="border-b">
+      <td class="p-2 font-semibold">${textoHtml(it.producto)}</td>
+      <td class="p-2">${it.tipo === '48h' ? '48 horas' : '24 horas'}</td>
+      <td class="p-2 text-center"><input type="number" step="0.01" min="0.01" value="${Number(it.unidades) || 0}" onchange="editarCantidadBorradorAgenda(${indice}, this.value)" class="w-20 border rounded p-1 text-xs font-bold text-center"></td>
+      <td class="p-2"><input type="number" step="0.01" min="0" value="${Number(it.precioUnitario) || 0}" onchange="editarPrecioBorradorAgenda(${indice}, this.value)" class="w-24 border rounded p-1 text-xs font-bold"></td>
+      <td class="p-2">${textoHtml(formatearFechaProduccion(it.fechaProduccion))}</td>
+      <td class="p-2 text-center"><button type="button" onclick="quitarRenglonAgenda(${indice})" class="text-red-600 font-bold">Quitar</button></td>
+    </tr>
+  `).join('');
+}
+
+function agregarRenglonAgenda() {
+  const producto = document.getElementById('agenda-producto')?.value;
+  const cant = parseFloat(document.getElementById('agenda-cantidad')?.value);
+  const tipo = tipoProductoAgenda(producto);
+  if (!producto || !tipo) {
+    alert('Elegí un producto del Catálogo.');
+    return;
+  }
+  if (isNaN(cant) || cant <= 0) {
+    alert('Ingresá una cantidad válida.');
+    return;
+  }
+  const cab = datosCabeceraAgenda();
+  const inputPrecio = document.getElementById('agenda-precio');
+  const escrito = inputPrecio ? inputPrecio.value : '';
+  const precioEscrito = parseFloat(escrito);
+  const precio = escrito !== '' && !isNaN(precioEscrito) ? precioEscrito : precioSugeridoAgenda(producto, cant);
+  const item = {
+    producto: producto,
+    tipo: tipo,
+    unidades: cant,
+    precioUnitario: precio,
+    monto: cant * precio,
+    fechaProduccion: fechaProduccionAgenda(cab.fechaEntrega, tipo)
+  };
+  const error = errorPedidoAgenda(cab, agendaBorrador.concat([item]));
+  if (error) {
+    alert(error);
+    return;
+  }
+  agendaBorrador.push(item);
+  const cantInput = document.getElementById('agenda-cantidad');
+  if (cantInput) cantInput.value = '';
+  if (inputPrecio) inputPrecio.value = '';
+  renderizarBorradorAgenda();
+  if (!guardarPedidoAgenda()) {
+    agendaBorrador.pop();
+    renderizarBorradorAgenda();
+    actualizarAvisoAgenda();
+  }
+}
+
+function quitarRenglonAgenda(indice) {
+  if (indice < 0 || indice >= agendaBorrador.length) return;
+  const editId = document.getElementById('agenda-edit-id')?.value || '';
+  const legacyId = document.getElementById('agenda-legacy-id')?.value || '';
+  if (agendaBorrador.length === 1 && (editId || legacyId)) {
+    const nombre = document.getElementById('agenda-nombre')?.value.trim() || 'este cliente';
+    if (!confirm('⚠️ Es el último producto del pedido de ' + nombre + '.\n\nSi lo quitás, el pedido se borra.\n\nEsta acción no se puede deshacer.')) return;
+    if (editId) persistirAgenda(editId, null);
+    else if (legacyId && typeof eliminarPedidoRepartoGlobal === 'function') eliminarPedidoRepartoGlobal(legacyId);
+    limpiarFormularioAgenda();
+    refrescarVistasAgenda();
+    return;
+  }
+  agendaBorrador.splice(indice, 1);
+  renderizarBorradorAgenda();
+  actualizarAvisoAgenda();
+  if (editId || legacyId) guardarPedidoAgenda({ silencioso: true });
+}
+
+function editarCantidadBorradorAgenda(indice, valor) {
+  const it = agendaBorrador[indice];
+  if (!it) return;
+  const cant = parseFloat(valor);
+  if (isNaN(cant) || cant <= 0) {
+    alert('Ingresá una cantidad válida.');
+    renderizarBorradorAgenda();
+    return;
+  }
+  it.unidades = cant;
+  it.monto = cant * (Number(it.precioUnitario) || 0);
+  const editId = document.getElementById('agenda-edit-id')?.value || '';
+  const legacyId = document.getElementById('agenda-legacy-id')?.value || '';
+  if (editId || legacyId) guardarPedidoAgenda({ silencioso: true });
+}
+
+function editarPrecioBorradorAgenda(indice, valor) {
+  const it = agendaBorrador[indice];
+  if (!it) return;
+  const precio = parseFloat(valor);
+  if (isNaN(precio) || precio < 0) return;
+  it.precioUnitario = precio;
+  it.monto = (Number(it.unidades) || 0) * precio;
+  const editId = document.getElementById('agenda-edit-id')?.value || '';
+  const legacyId = document.getElementById('agenda-legacy-id')?.value || '';
+  if (editId || legacyId) guardarPedidoAgenda({ silencioso: true });
+}
+
+function restaurarCabeceraAgenda(editId) {
+  const previo = editId && dbAgenda ? dbAgenda[editId] : null;
+  if (!previo) return;
+  const nombre = document.getElementById('agenda-nombre');
+  const tel = document.getElementById('agenda-telefono');
+  const obs = document.getElementById('agenda-obs');
+  const modalidad = document.getElementById('agenda-modalidad');
+  const carga = document.getElementById('agenda-fecha-carga');
+  const entrega = document.getElementById('agenda-fecha-entrega');
+  if (nombre) nombre.value = previo.clienteNombre || '';
+  if (tel) tel.value = previo.telefono || '';
+  if (obs) obs.value = previo.observaciones || '';
+  aplicarPanaderiaEnFormularioAgenda(previo.sucursal || 'alem', false);
+  if (modalidad) modalidad.value = previo.modalidad || '';
+  if (carga) carga.value = previo.fechaCarga || '';
+  if (entrega) entrega.value = previo.fechaEntrega || '';
+  agendaBorrador.forEach(it => {
+    it.fechaProduccion = fechaProduccionAgenda(previo.fechaEntrega, it.tipo);
+  });
+  renderizarBorradorAgenda();
+  actualizarAvisoAgenda();
+}
+
+function guardarCambiosCabeceraAgenda() {
+  const editId = document.getElementById('agenda-edit-id')?.value || '';
+  const legacyId = document.getElementById('agenda-legacy-id')?.value || '';
+  if ((!editId && !legacyId) || !agendaBorrador.length) return;
+  if (guardarPedidoAgenda({ silencioso: true })) return;
+  const error = errorPedidoAgenda(datosCabeceraAgenda(), agendaBorrador);
+  if (editId && dbAgenda && dbAgenda[editId]) restaurarCabeceraAgenda(editId);
+  else if (legacyId) cargarParaEditarAgenda(legacyId);
+  alert(error || 'No se pudo guardar el cambio.');
+}
+
+function recalcularProduccionBorrador() {
+  const entregaInput = document.getElementById('agenda-fecha-entrega');
+  const entrega = entregaInput ? entregaInput.value : '';
+  const editId = document.getElementById('agenda-edit-id')?.value || '';
+  const legacyId = document.getElementById('agenda-legacy-id')?.value || '';
+  if (!entrega) {
+    if ((editId && dbAgenda && dbAgenda[editId]) || legacyId) {
+      if (editId && dbAgenda && dbAgenda[editId]) restaurarCabeceraAgenda(editId);
+      else cargarParaEditarAgenda(legacyId);
+      alert('Completá la fecha de entrega.');
+    }
+    return;
+  }
+  agendaBorrador.forEach(it => {
+    it.fechaProduccion = fechaProduccionAgenda(entrega, it.tipo);
+  });
+  renderizarBorradorAgenda();
+  actualizarAvisoAgenda();
+  if ((!editId && !legacyId) || !agendaBorrador.length) return;
+  if (guardarPedidoAgenda({ silencioso: true })) return;
+  const error = errorPedidoAgenda(datosCabeceraAgenda(), agendaBorrador);
+  if (editId && dbAgenda && dbAgenda[editId]) restaurarCabeceraAgenda(editId);
+  else if (legacyId) cargarParaEditarAgenda(legacyId);
+  alert(error || 'No se pudo actualizar la fecha de entrega.');
+}
+
+function limpiarFormularioAgenda() {
+  agendaBorrador = [];
+  ['agenda-edit-id', 'agenda-legacy-id', 'agenda-nombre', 'agenda-telefono', 'agenda-obs', 'agenda-cantidad', 'agenda-precio'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const modalidad = document.getElementById('agenda-modalidad');
+  if (modalidad) modalidad.value = '';
+  const cliente = document.getElementById('agenda-cliente');
+  if (cliente) cliente.value = '';
+  inicializarFechasAgenda(true);
+  renderizarBorradorAgenda();
+}
+
+function guardarPedidoAgenda(opciones) {
+  const silencioso = !!(opciones && opciones.silencioso);
+  const cab = datosCabeceraAgenda();
+  const error = errorPedidoAgenda(cab, agendaBorrador);
+  if (error) {
+    if (!silencioso) alert(error);
+    actualizarAvisoAgenda(error);
+    return false;
+  }
+  const previo = cab.editId && dbAgenda ? dbAgenda[cab.editId] : null;
+  const id = cab.editId || generarID('AGD');
+  const pedido = {
+    id: id,
+    clienteId: (cab.cli && cab.cli.nombre === cab.nombre) ? cab.cli.id : (previo && previo.clienteNombre === cab.nombre ? (previo.clienteId || '') : ''),
+    clienteNombre: cab.nombre,
+    telefono: cab.telefono,
+    observaciones: cab.observaciones,
+    modalidad: cab.modalidad,
+    sucursal: previo && previo.sucursal ? previo.sucursal : cab.sucursal,
+    fechaCarga: cab.fechaCarga,
+    fechaEntrega: cab.fechaEntrega,
+    pagado: previo ? !!previo.pagado : false,
+    medioPago: previo && previo.medioPago ? previo.medioPago : 'Pendiente',
+    retirado: previo ? !!previo.retirado : false,
+    items: agendaBorrador.map(it => ({
+      producto: it.producto,
+      tipo: it.tipo,
+      unidades: Number(it.unidades) || 0,
+      precioUnitario: Number(it.precioUnitario) || 0,
+      monto: (Number(it.unidades) || 0) * (Number(it.precioUnitario) || 0),
+      fechaProduccion: it.fechaProduccion || fechaProduccionAgenda(cab.fechaEntrega, it.tipo)
+    }))
+  };
+  persistirAgenda(id, pedido);
+  if (cab.legacyId && typeof eliminarPedidoRepartoGlobal === 'function') eliminarPedidoRepartoGlobal(cab.legacyId);
+  const editEl = document.getElementById('agenda-edit-id');
+  const legacyEl = document.getElementById('agenda-legacy-id');
+  if (editEl) editEl.value = id;
+  if (legacyEl) legacyEl.value = '';
+  refrescarVistasAgenda();
+  actualizarAvisoAgenda();
+  return true;
+}
+
+function separarNombreTelefonoAgenda(texto) {
+  let nombre = texto || '';
+  let tel = '';
+  if (nombre.includes('(Tel:')) {
+    const partes = nombre.split('(Tel:');
+    nombre = partes[0].trim();
+    tel = partes[1].replace(')', '').trim();
+    if (tel === 'Sin tel') tel = '';
+  }
+  return { nombre: nombre, tel: tel };
+}
+
+function cargarParaEditarAgenda(id) {
+  if (dbAgenda && dbAgenda[id]) {
+    const ped = dbAgenda[id];
+    document.getElementById('agenda-edit-id').value = ped.id;
+    document.getElementById('agenda-legacy-id').value = '';
+    document.getElementById('agenda-nombre').value = ped.clienteNombre || '';
+    document.getElementById('agenda-telefono').value = ped.telefono || '';
+    document.getElementById('agenda-obs').value = ped.observaciones || '';
+    aplicarPanaderiaEnFormularioAgenda(ped.sucursal || 'alem', false);
+    document.getElementById('agenda-modalidad').value = ped.modalidad || '';
+    document.getElementById('agenda-fecha-carga').value = ped.fechaCarga || '';
+    document.getElementById('agenda-fecha-entrega').value = ped.fechaEntrega || '';
+    const sel = document.getElementById('agenda-cliente');
+    if (sel) sel.value = ped.clienteId && dbClientes && dbClientes[ped.clienteId] ? ped.clienteId : '';
+    agendaBorrador = ped.items.map(it => Object.assign({}, it));
+  } else {
+    let encontrado = null;
+    Object.values(dbRepartos || {}).forEach(nodo => {
+      const arr = Array.isArray(nodo) ? nodo : Object.values(nodo || {});
+      arr.forEach(p => {
+        if (p && p.id === id && p.origen === 'catering-mostrador') encontrado = p;
+      });
+    });
+    if (!encontrado) return;
+    const partes = separarNombreTelefonoAgenda(encontrado.clienteNombre);
+    const tipo = tipoProductoAgenda(encontrado.producto) || '48h';
+    const cant = Number(encontrado.unidades) || 0;
+    const precio = precioSugeridoAgenda(encontrado.producto, cant);
+    document.getElementById('agenda-edit-id').value = '';
+    document.getElementById('agenda-legacy-id').value = encontrado.id;
+    document.getElementById('agenda-nombre').value = partes.nombre;
+    document.getElementById('agenda-telefono').value = partes.tel;
+    document.getElementById('agenda-obs').value = '';
+    aplicarPanaderiaEnFormularioAgenda('alem', false);
+    document.getElementById('agenda-modalidad').value = '';
+    document.getElementById('agenda-fecha-carga').value = encontrado.fechaCarga || '';
+    document.getElementById('agenda-fecha-entrega').value = encontrado.fechaRetiro || '';
+    const sel = document.getElementById('agenda-cliente');
+    if (sel) sel.value = '';
+    agendaBorrador = [{
+      producto: encontrado.producto,
+      tipo: tipo,
+      unidades: cant,
+      precioUnitario: precio,
+      monto: cant * precio,
+      fechaProduccion: encontrado.fechaProduccion || fechaProduccionAgenda(encontrado.fechaRetiro, tipo)
+    }];
+  }
+  document.getElementById('btn-cancelar-edicion-agenda').classList.remove('hidden');
+  renderizarBorradorAgenda();
+  actualizarAvisoAgenda();
+  const ancla = document.getElementById('agenda-nombre');
+  if (ancla) ancla.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function textoConfirmacionBorradoAgenda(ped) {
+  const items = (ped.items || []).map(it => (it.producto || '-') + ' x' + it.unidades).join('\n');
+  const modo = textoModoAgenda(ped.modalidad, ped.sucursal);
+  const entrega = formatearFechaCorta(ped.fechaEntrega || ped.fechaRetiro || '');
+  return '⚠️ ¿Borrar el pedido de ' + (ped.clienteNombre || 'este cliente') + '?\n\n'
+    + modo + ' · Entrega ' + (entrega || '-') + '\n'
+    + (items || 'Sin productos') + '\n\n'
+    + 'Esta acción no se puede deshacer.';
+}
+
+function eliminarPedidoAgenda(id) {
+  if (dbAgenda && dbAgenda[id]) {
+    if (!confirm(textoConfirmacionBorradoAgenda(dbAgenda[id]))) return;
+    persistirAgenda(id, null);
+  } else {
+    let encontrado = null;
+    Object.values(dbRepartos || {}).forEach(nodo => {
+      const arr = Array.isArray(nodo) ? nodo : Object.values(nodo || {});
+      arr.forEach(p => {
+        if (p && p.id === id && p.origen === 'catering-mostrador') encontrado = p;
+      });
+    });
+    const ped = encontrado || { clienteNombre: 'este cliente', items: [], fechaRetiro: '' };
+    if (encontrado) {
+      const partes = separarNombreTelefonoAgenda(encontrado.clienteNombre);
+      ped.clienteNombre = partes.nombre || encontrado.clienteNombre;
+      ped.items = [{ producto: encontrado.producto, unidades: encontrado.unidades }];
+      ped.fechaRetiro = encontrado.fechaRetiro;
+    }
+    if (!confirm(textoConfirmacionBorradoAgenda(ped))) return;
+    if (typeof eliminarPedidoRepartoGlobal === 'function') eliminarPedidoRepartoGlobal(id);
+  }
+  const editando = document.getElementById('agenda-edit-id')?.value === id || document.getElementById('agenda-legacy-id')?.value === id;
+  if (editando) limpiarFormularioAgenda();
+  refrescarVistasAgenda();
+}
+
+function htmlAccionesAgenda(id) {
+  const seguro = textoJs(id);
+  return '<button type="button" onclick="cargarParaEditarAgenda(\'' + seguro + '\')" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-2 py-1 rounded text-[11px] mr-1">Editar</button>'
+    + '<button type="button" onclick="eliminarPedidoAgenda(\'' + seguro + '\')" class="bg-red-600 hover:bg-red-700 text-white font-bold px-2 py-1 rounded text-[11px]">Eliminar</button>';
+}
+
+function htmlModoAgenda(fila) {
+  if (fila.legacy) return '<span class="bg-gray-200 text-gray-700 px-1.5 py-0.5 rounded text-[10px] font-bold">Catering ya cargado</span>';
+  const texto = textoHtml(textoModoAgenda(fila.modalidad, fila.sucursal));
+  if (fila.modalidad === 'despacho' && fila.sucursal === 'espiga') return '<span class="bg-emerald-100 text-emerald-900 px-1.5 py-0.5 rounded text-[10px] font-bold">' + texto + '</span>';
+  if (fila.modalidad === 'despacho') return '<span class="bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded text-[10px] font-bold">' + texto + '</span>';
+  return '<span class="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded text-[10px] font-bold">' + texto + '</span>';
+}
+
+function construirFilasAgenda() {
+  const hoy = (typeof obtenerFechaHoyLocal === 'function') ? obtenerFechaHoyLocal() : '';
+  const filas = [];
+  pedidosAgendaLista().forEach(ped => {
+    const fechasProd = (ped.items || []).map(it => it.fechaProduccion).filter(Boolean);
+    const sigue = !hoy || (ped.fechaEntrega && ped.fechaEntrega >= hoy) || fechasProd.some(fecha => fecha >= hoy);
+    filas.push({
+      origen: 'agenda',
+      id: ped.id,
+      nombre: ped.clienteNombre || '-',
+      telefono: ped.telefono || '',
+      observaciones: ped.observaciones || '',
+      modalidad: ped.modalidad,
+      sucursal: ped.sucursal === 'espiga' ? 'espiga' : 'alem',
+      fechaCarga: ped.fechaCarga || '',
+      fechaEntrega: ped.fechaEntrega,
+      fechasProd: fechasProd,
+      primera: fechasProd.slice().sort()[0] || '',
+      detalle: (ped.items || []).map(it => `${it.producto} x${it.unidades} · $${(Number(it.monto) || 0).toLocaleString('es-AR')}`).join(' · '),
+      legacy: false,
+      pagado: !!ped.pagado,
+      retirado: !!ped.retirado,
+      sigue: sigue
+    });
+  });
+  pedidosCateringLegacy().forEach(p => {
+    const fechaProduccion = p.fechaProduccion || '';
+    const fechaRetiro = p.fechaRetiro || '';
+    const partes = separarNombreTelefonoAgenda(p.clienteNombre);
+    filas.push({
+      origen: 'legacy',
+      id: p.id,
+      nombre: partes.nombre || p.clienteNombre || '-',
+      telefono: partes.tel,
+      observaciones: '',
+      modalidad: '',
+      sucursal: 'alem',
+      fechaCarga: p.fechaCarga || '',
+      fechaEntrega: fechaRetiro,
+      fechasProd: [fechaProduccion],
+      primera: fechaProduccion,
+      detalle: `${p.producto || '-'} x${p.unidades}`,
+      legacy: true,
+      pagado: false,
+      retirado: false,
+      sigue: !hoy || (fechaRetiro && fechaRetiro >= hoy) || (fechaProduccion && fechaProduccion >= hoy)
+    });
+  });
+  return filas;
+}
+
+function renderizarTablaAgenda() {
+  const tbody = document.getElementById('tabla-agenda');
+  if (!tbody) return;
+  const hoy = (typeof obtenerFechaHoyLocal === 'function') ? obtenerFechaHoyLocal() : '';
+  const fechaVista = (typeof fechaCuadraActiva !== 'undefined' && fechaCuadraActiva) ? fechaCuadraActiva : hoy;
+  const filas = construirFilasAgenda().filter(fila => fila.sigue);
+  filas.sort((a, b) => (a.primera || '').localeCompare(b.primera || '') || (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' }));
+
+  if (!filas.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="p-2 text-center text-gray-400 italic">No hay pedidos anticipados pendientes.</td></tr>';
     return;
   }
 
-  nombres.forEach(nombre => {
-    const opt = document.createElement('option');
-    opt.value = nombre;
-    opt.textContent = nombre;
-    sel.appendChild(opt);
-  });
+  tbody.innerHTML = filas.map(fila => {
+    const saleHoy = fila.fechasProd.indexOf(fechaVista) !== -1;
+    const marca = saleHoy ? 'Sale a producción' : 'Aún no entra';
+    const colorMarca = saleHoy ? 'bg-amber-600 text-white' : 'bg-sky-700 text-white';
+    const contacto = [fila.telefono, fila.observaciones].filter(Boolean).join(' · ');
+    const fechas = fila.fechasProd.filter(Boolean).map(formatearFechaProduccion).join('<br>');
+    return `
+      <tr class="border-b ${saleHoy ? 'bg-amber-50' : 'bg-white'}">
+        <td class="p-2 font-medium text-gray-800">${textoHtml(fila.nombre)}<div class="text-[10px] text-gray-500 font-normal">${textoHtml(contacto)}</div><div class="mt-1">${htmlModoAgenda(fila)}</div></td>
+        <td class="p-2">${textoHtml(fila.detalle)}</td>
+        <td class="p-2 text-center">${textoHtml(formatearFechaCorta(fila.fechaEntrega))}</td>
+        <td class="p-2 text-center">
+          <div class="inline-block rounded px-2 py-1 bg-amber-300 text-amber-950 font-black leading-tight">${fechas || '-'}</div>
+          <div class="mt-1"><span class="inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${colorMarca}">${marca}</span></div>
+        </td>
+        <td class="p-2 text-center whitespace-nowrap">${htmlAccionesAgenda(fila.id)}</td>
+      </tr>`;
+  }).join('');
+}
 
-  if (conservar && !nombres.includes(conservar)) {
-    const extra = document.createElement('option');
-    extra.value = conservar;
-    extra.textContent = conservar;
-    sel.appendChild(extra);
+function htmlEstadoHistorialAgenda(fila) {
+  const partes = [];
+  partes.push(fila.sigue
+    ? '<span class="bg-sky-100 text-sky-800 px-1.5 py-0.5 rounded text-[10px] font-bold">Pendiente</span>'
+    : '<span class="bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded text-[10px] font-bold">Entregado</span>');
+  if (fila.pagado) partes.push('<span class="bg-green-100 text-green-800 px-1.5 py-0.5 rounded text-[10px] font-bold">Cobrado</span>');
+  if (fila.modalidad === 'despacho') {
+    partes.push(fila.retirado
+      ? '<span class="bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded text-[10px] font-bold">Retirado</span>'
+      : '<span class="bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded text-[10px] font-bold">Sin retirar</span>');
   }
-  if (conservar) sel.value = conservar;
+  return partes.join(' ');
+}
+
+function limpiarFechasHistorialAgenda() {
+  const desde = document.getElementById('agenda-historial-desde');
+  const hasta = document.getElementById('agenda-historial-hasta');
+  const busca = document.getElementById('agenda-historial-busca');
+  const estado = document.getElementById('agenda-historial-estado');
+  if (desde) desde.value = '';
+  if (hasta) hasta.value = '';
+  if (busca) busca.value = '';
+  if (estado) estado.value = 'todos';
+  renderizarHistorialAgenda();
+}
+
+function renderizarHistorialAgenda() {
+  const tbody = document.getElementById('tabla-historial-agenda');
+  if (!tbody) return;
+  const busca = normalizarNombreAgenda(document.getElementById('agenda-historial-busca')?.value || '');
+  const estado = document.getElementById('agenda-historial-estado')?.value || 'todos';
+  const desde = document.getElementById('agenda-historial-desde')?.value || '';
+  const hasta = document.getElementById('agenda-historial-hasta')?.value || '';
+  const conFechas = !!(desde || hasta);
+  const filas = construirFilasAgenda().filter(fila => {
+    if (estado === 'pendientes' && !fila.sigue) return false;
+    if (estado === 'entregados' && fila.sigue) return false;
+    const entrega = fila.fechaEntrega || '';
+    if (desde && entrega < desde) return false;
+    if (hasta && entrega > hasta) return false;
+    if (!busca) return true;
+    const texto = normalizarNombreAgenda([fila.nombre, fila.telefono, fila.observaciones, fila.detalle, fila.modalidad, etiquetaPanaderiaAgenda(fila.sucursal), textoModoAgenda(fila.modalidad, fila.sucursal)].join(' '));
+    return busca.split(' ').filter(Boolean).every(parte => texto.indexOf(parte) !== -1);
+  });
+  filas.sort((a, b) => (b.fechaEntrega || '').localeCompare(a.fechaEntrega || '') || (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' }));
+  const total = filas.length;
+  const limitado = !conFechas && !busca;
+  const visibles = limitado ? filas.slice(0, 5) : filas;
+  const cuenta = document.getElementById('agenda-historial-cuenta');
+  if (cuenta) cuenta.textContent = visibles.length ? '(' + visibles.length + ')' : '';
+  const aviso = document.getElementById('agenda-historial-aviso');
+  if (aviso) {
+    if (conFechas) aviso.textContent = total ? (total + ' pedidos entre las fechas elegidas.') : 'No hay pedidos entre esas fechas.';
+    else if (busca) aviso.textContent = total ? (total + ' pedidos coinciden con la búsqueda.') : '';
+    else if (total > 5) aviso.textContent = 'Mostrando los últimos 5 de ' + total + '. Elegí desde y hasta para ver más.';
+    else aviso.textContent = total ? 'Mostrando los últimos pedidos.' : '';
+  }
+  if (!visibles.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="p-2 text-center text-gray-400 italic">No hay pedidos para esa búsqueda.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = visibles.map(fila => {
+    const contacto = [fila.telefono, fila.observaciones].filter(Boolean).join(' · ');
+    const carga = fila.fechaCarga ? 'Carga ' + formatearFechaCorta(fila.fechaCarga) : '';
+    const panaderia = etiquetaPanaderiaAgenda(fila.sucursal);
+    return `
+      <tr class="border-b ${fila.sigue ? 'bg-white' : 'bg-slate-50'}">
+        <td class="p-2 font-medium text-gray-800">${textoHtml(fila.nombre)}<div class="text-[10px] text-gray-500 font-normal">${textoHtml(contacto)}</div><div class="mt-1">${htmlModoAgenda(fila)}</div></td>
+        <td class="p-2 font-bold text-emerald-900">${textoHtml(panaderia)}</td>
+        <td class="p-2">${textoHtml(fila.detalle)}<div class="text-[10px] text-gray-500">${textoHtml(carga)}</div></td>
+        <td class="p-2 text-center">${textoHtml(formatearFechaCorta(fila.fechaEntrega))}</td>
+        <td class="p-2 text-center">${htmlEstadoHistorialAgenda(fila)}</td>
+        <td class="p-2 text-center whitespace-nowrap">${htmlAccionesAgenda(fila.id)}</td>
+      </tr>`;
+  }).join('');
+}
+
+function renderizarTablaCateringCuadra() {
+  renderizarTablaAgenda();
+  renderizarHistorialAgenda();
+}
+
+function htmlFichaAgenda(grupo) {
+  const ped = grupo.pedido;
+  const modo = textoModoAgenda(ped.modalidad, ped.sucursal);
+  const lineas = grupo.items.map(it => `<div class="text-sm text-gray-800">${textoHtml(it.producto)} · ${textoHtml(it.unidades)} · $${(Number(it.monto) || 0).toLocaleString('es-AR')}</div>`).join('');
+  const extra = [etiquetaPanaderiaAgenda(ped.sucursal), ped.telefono, ped.observaciones].filter(Boolean).join(' · ');
+  return `<div class="p-3 bg-white rounded-lg border border-amber-300">
+    <div class="flex justify-between items-start gap-2">
+      <div>
+        <div class="font-bold text-gray-900">${textoHtml(ped.clienteNombre || '-')}</div>
+        <div class="text-[11px] text-gray-600">${textoHtml(extra)}</div>
+      </div>
+      <span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded text-[10px] font-bold">${modo}</span>
+    </div>
+    <div class="mt-1">${lineas}</div>
+  </div>`;
+}
+
+function renderizarPedidosProduccionAgenda() {
+  const desp = document.getElementById('fichas-agenda-despacho');
+  const enc = document.getElementById('fichas-agenda-encargues');
+  if (desp) {
+    const grupos = gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === 'despacho');
+    desp.innerHTML = grupos.length
+      ? `<h3 class="text-sm font-bold text-purple-900 mb-1">Pedidos de despacho de esta producción</h3>${grupos.map(htmlFichaAgenda).join('')}`
+      : '';
+  }
+  if (enc) {
+    const grupos = gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) !== 'despacho');
+    enc.innerHTML = grupos.length
+      ? `<h3 class="text-sm font-bold text-blue-950 mb-1">Encargues de esta producción</h3>${grupos.map(htmlFichaAgenda).join('')}`
+      : '';
+  }
+}
+
+function renderizarFichasAgendaPanificados() {
+  renderizarPedidosProduccionAgenda();
+}
+
+function htmlBloqueAgendaDespacho(fecha) {
+  return htmlTablaAgendaProduccion(
+    gruposAgendaProduccion(fecha, it => origenProductoAgenda(it.producto) === 'despacho'),
+    ''
+  );
+}
+
+function htmlBloqueAgendaPanificados(fecha) {
+  return htmlTablaAgendaProduccion(
+    gruposAgendaProduccion(fecha, it => origenProductoAgenda(it.producto) === 'panificado'),
+    'Panificados encargados (ya sumados al total)'
+  );
+}
+
+function htmlTablaAgendaProduccion(grupos, titulo) {
+  if (!grupos.length) return '';
+  const filas = [];
+  grupos.forEach(grupo => {
+    grupo.items.forEach(it => {
+      const ped = grupo.pedido;
+      filas.push(`<tr>
+        <td style="padding: 8px 10px; font-size: 12px; font-weight: 600; border: 1.5px solid #1f2937;">${textoHtml(ped.clienteNombre || '-')}</td>
+        <td style="padding: 8px 10px; font-size: 12px; border: 1.5px solid #1f2937;">${textoHtml(ped.telefono || '-')}</td>
+        <td style="padding: 8px 10px; font-size: 12px; border: 1.5px solid #1f2937;">${textoHtml(ped.observaciones || '-')}</td>
+        <td style="padding: 8px 10px; font-size: 12px; border: 1.5px solid #1f2937;">${textoHtml(it.producto)}</td>
+        <td style="padding: 8px 10px; text-align: center; font-size: 12px; font-weight: 800; border: 1.5px solid #1f2937;">${textoHtml(it.unidades)}</td>
+        <td style="padding: 8px 10px; text-align: right; font-size: 12px; border: 1.5px solid #1f2937;">$${(Number(it.monto) || 0).toLocaleString('es-AR')}</td>
+        <td style="padding: 8px 10px; text-align: center; font-size: 12px; border: 1.5px solid #1f2937;">${textoHtml(textoModoAgenda(ped.modalidad, ped.sucursal))}<br>${textoHtml(etiquetaPanaderiaAgenda(ped.sucursal))}</td>
+      </tr>`);
+    });
+  });
+  const encabezado = titulo ? `<h3 style="font-size: 12px; font-weight: 700; color: #374151; margin: 8px 0;">${textoHtml(titulo)}</h3>` : '';
+  return `<div class="seccion-junta" style="margin-bottom: 12px;">
+    ${encabezado}
+    <table style="width: 100%; border-collapse: collapse; border: 2px solid #111827;">
+      <thead>
+        <tr style="background-color: #92400e; color: #ffffff;">
+          <th style="padding: 8px 10px; text-align: left; font-size: 11px; border: 1.5px solid #111827;">Cliente</th>
+          <th style="padding: 8px 10px; text-align: left; font-size: 11px; border: 1.5px solid #111827;">Teléfono</th>
+          <th style="padding: 8px 10px; text-align: left; font-size: 11px; border: 1.5px solid #111827;">Observaciones</th>
+          <th style="padding: 8px 10px; text-align: left; font-size: 11px; border: 1.5px solid #111827;">Producto</th>
+          <th style="padding: 8px 10px; text-align: center; font-size: 11px; border: 1.5px solid #111827;">Cant.</th>
+          <th style="padding: 8px 10px; text-align: right; font-size: 11px; border: 1.5px solid #111827;">Importe</th>
+          <th style="padding: 8px 10px; text-align: center; font-size: 11px; border: 1.5px solid #111827;">Entrega</th>
+        </tr>
+      </thead>
+      <tbody>${filas.join('')}</tbody>
+    </table>
+  </div>`;
+}
+
+function agregarFilasAgendaEnHojaRuta(tbody, fecha, cerrado, espigaRestringido) {
+  const totales = { monto: 0, efectivo: 0, ctaCte: 0, transf: 0 };
+  pedidosAgendaEntrega(fecha, 'reparto').forEach(ped => {
+    if (espigaRestringido) {
+      const nombre = (ped.clienteNombre || '').toLowerCase();
+      if (!nombre.includes('espiga')) return;
+    }
+    (ped.items || []).forEach((it, idx) => {
+      const monto = montoItemAgenda(it);
+      totales.monto += monto;
+      if (ped.pagado && ped.medioPago === 'Efectivo') totales.efectivo += monto;
+      else if (ped.pagado) totales.transf += monto;
+      else totales.ctaCte += monto;
+      if (!tbody) return;
+      const idJs = textoJs(ped.id);
+      let pago = '';
+      let acciones = '';
+      if (cerrado) {
+        pago = ped.pagado
+          ? `<span class="bg-green-100 text-green-800 px-2 py-0.5 rounded text-[11px] font-bold">Cobrado (${textoHtml(ped.medioPago)})</span>`
+          : (ped.clienteId
+            ? `<span class="bg-red-100 text-red-800 px-2 py-0.5 rounded text-[11px] font-bold">En Cta. Cte.</span>`
+            : `<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded text-[11px] font-bold">Pendiente</span>`);
+        acciones = '<span class="text-xs text-gray-400">Cerrado</span>';
+      } else if (!ped.pagado) {
+        pago = `<select onchange="marcarAgendaCobrada('${idJs}', this.value)" class="border rounded text-xs p-1 bg-white font-medium"><option value="">-- Pago --</option><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option><option value="Mercado Pago">Mercado Pago</option></select>`;
+        acciones = `<button type="button" onclick="eliminarPedidoAgenda('${idJs}')" class="bg-red-600 hover:bg-red-700 text-white text-xs px-2.5 py-1 rounded font-bold shadow">✕ Borrar</button>`;
+      } else {
+        pago = `<div class="flex items-center gap-1"><span class="bg-green-100 text-green-800 px-2 py-0.5 rounded text-[11px] font-bold">Cobrado (${textoHtml(ped.medioPago)})</span><button type="button" onclick="deshacerCobroAgenda('${idJs}')" class="text-[10px] text-amber-700 underline font-bold">Cambiar</button></div>`;
+        acciones = `<button type="button" onclick="eliminarPedidoAgenda('${idJs}')" class="bg-red-600 hover:bg-red-700 text-white text-xs px-2.5 py-1 rounded font-bold shadow">✕ Borrar</button>`;
+      }
+      const nota = idx === 0 ? `<div class="text-[10px] text-gray-500 font-normal">${textoHtml([ped.telefono, ped.observaciones].filter(Boolean).join(' · '))}</div>` : '';
+      const tr = document.createElement('tr');
+      tr.className = 'border-b bg-sky-50 text-xs md:text-sm';
+      tr.innerHTML = `
+        <td class="p-2 font-semibold text-gray-800">${textoHtml(ped.clienteNombre)}${nota}<div class="text-[10px] text-sky-800 font-bold">Agenda</div></td>
+        <td class="p-2">${textoHtml(it.producto)}</td>
+        <td class="p-2"><span class="bg-sky-100 text-sky-800 px-1.5 py-0.5 rounded text-[10px] font-bold">Reparto</span></td>
+        <td class="p-2">${textoHtml(it.unidades)} un.</td>
+        <td class="p-2 font-bold text-amber-900">$${monto.toLocaleString('es-AR')}</td>
+        <td class="p-2">${pago}</td>
+        <td class="p-2 text-center">${acciones}</td>`;
+      tbody.appendChild(tr);
+    });
+  });
+  return totales;
+}
+
+function marcarAgendaCobrada(id, medioPago) {
+  const ped = dbAgenda && dbAgenda[id];
+  if (!ped || !medioPago) return;
+  if (dbRepartosCerrados[ped.fechaEntrega]) return;
+  ped.pagado = true;
+  ped.medioPago = medioPago;
+  persistirAgenda(id, ped);
+  refrescarVistasAgenda();
+}
+
+function deshacerCobroAgenda(id) {
+  const ped = dbAgenda && dbAgenda[id];
+  if (!ped) return;
+  if (dbRepartosCerrados[ped.fechaEntrega]) return;
+  ped.pagado = false;
+  ped.medioPago = 'Pendiente';
+  persistirAgenda(id, ped);
+  refrescarVistasAgenda();
+}
+
+function renderizarListadoDespachoAgenda() {
+  const tbody = document.getElementById('tabla-despacho-agenda');
+  if (!tbody) return;
+  const fecha = document.getElementById('hr-fecha-selector')?.value || (typeof fechaActual !== 'undefined' ? fechaActual : '');
+  const lista = pedidosAgendaEntrega(fecha, 'despacho');
+  if (!lista.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="p-2 text-center text-gray-400 italic">No hay retiros de despacho para esta fecha.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = lista.map(ped => {
+    const idJs = textoJs(ped.id);
+    const pedido = (ped.items || []).map(it => `${textoHtml(it.producto)} x${textoHtml(it.unidades)} · $${montoItemAgenda(it).toLocaleString('es-AR')}`).join('<br>');
+    const total = (ped.items || []).reduce((suma, it) => suma + montoItemAgenda(it), 0);
+    const marca = ped.retirado
+      ? `<button type="button" onclick="marcarAgendaRetirada('${idJs}', false)" class="bg-green-100 text-green-800 px-2 py-1 rounded text-[11px] font-bold">Retirado</button>`
+      : `<button type="button" onclick="marcarAgendaRetirada('${idJs}', true)" class="bg-purple-700 text-white px-2 py-1 rounded text-[11px] font-bold">Marcar retirado</button>`;
+    return `<tr class="border-b ${ped.retirado ? 'bg-green-50' : ''}">
+      <td class="p-2 font-semibold">${textoHtml(ped.clienteNombre)}<div class="text-[10px] text-gray-500 font-normal">${textoHtml(ped.telefono || '')}</div><div class="text-[10px] font-bold text-emerald-800">${textoHtml(textoModoAgenda(ped.modalidad, ped.sucursal))} · ${textoHtml(etiquetaPanaderiaAgenda(ped.sucursal))}</div></td>
+      <td class="p-2">${textoHtml(ped.observaciones || '-')}</td>
+      <td class="p-2">${pedido}</td>
+      <td class="p-2 font-bold">$${total.toLocaleString('es-AR')}</td>
+      <td class="p-2 text-center">${marca}</td>
+    </tr>`;
+  }).join('');
+}
+
+function marcarAgendaRetirada(id, retirado) {
+  const ped = dbAgenda && dbAgenda[id];
+  if (!ped || ped.modalidad !== 'despacho') return;
+  ped.retirado = !!retirado;
+  persistirAgenda(id, ped);
+  renderizarListadoDespachoAgenda();
+}
+
+function imprimirDespachoAgenda() {
+  const fecha = document.getElementById('hr-fecha-selector')?.value || fechaActual;
+  const lista = pedidosAgendaEntrega(fecha, 'despacho');
+  if (!lista.length) {
+    alert('No hay pedidos de despacho para la fecha seleccionada.');
+    return;
+  }
+  const fechaFormateada = obtenerFechaConDia(fecha);
+  const bloques = lista.map(ped => {
+    const filas = (ped.items || []).map(it => `<tr>
+      <td style="padding: 6px 8px; border-bottom: 1px solid #e5e7eb;">${textoHtml(it.producto)}</td>
+      <td style="padding: 6px 8px; text-align: center; border-bottom: 1px solid #e5e7eb;">${textoHtml(it.unidades)}</td>
+      <td style="padding: 6px 8px; text-align: right; border-bottom: 1px solid #e5e7eb;">$${montoItemAgenda(it).toLocaleString('es-AR')}</td>
+    </tr>`).join('');
+    const total = (ped.items || []).reduce((suma, it) => suma + montoItemAgenda(it), 0);
+    return `<div style="margin-bottom: 14px; border: 1px solid #d1d5db; border-radius: 6px; overflow: hidden;">
+      <div style="background: #f3e8ff; padding: 8px 10px; font-weight: 800;">${textoHtml(ped.clienteNombre)} · ${textoHtml(etiquetaPanaderiaAgenda(ped.sucursal))} · ${textoHtml(textoModoAgenda(ped.modalidad, ped.sucursal))} · ${textoHtml(ped.telefono || 'Sin tel')} · $${total.toLocaleString('es-AR')}</div>
+      <div style="padding: 6px 10px; font-size: 12px;">${textoHtml(ped.observaciones || 'Sin observaciones')} · ${ped.retirado ? 'Retirado' : 'Pendiente de retiro'}</div>
+      <table style="width: 100%; border-collapse: collapse; font-size: 12px;">${filas}</table>
+    </div>`;
+  }).join('');
+  const areaImp = document.getElementById('area-impresion');
+  areaImp.innerHTML = `<div style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; color: #111827;">
+    <h1 style="font-size: 18px; color: #581c87; margin: 0;">Pedidos de despacho</h1>
+    <p style="font-size: 13px; font-weight: 700;">${textoHtml(fechaFormateada)}</p>
+    ${bloques}
+  </div>`;
+  window.print();
 }
 
 function formatearFechaCorta(fechaStr) {
   if (!fechaStr || !/^\d{4}-\d{2}-\d{2}$/.test(fechaStr)) return fechaStr || '-';
-  const [anio, mes, dia] = fechaStr.split('-');
-  return `${dia}/${mes}/${anio}`;
+  const partes = fechaStr.split('-');
+  return partes[2] + '/' + partes[1] + '/' + partes[0];
 }
 
 function formatearFechaProduccion(fechaStr) {
   if (!fechaStr || !/^\d{4}-\d{2}-\d{2}$/.test(fechaStr)) return fechaStr || '-';
-  const [anio, mes, dia] = fechaStr.split('-').map(Number);
-  const fecha = new Date(anio, mes - 1, dia);
+  const partes = fechaStr.split('-').map(Number);
+  const fecha = new Date(partes[0], partes[1] - 1, partes[2]);
   const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-  return `${dias[fecha.getDay()]} ${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}`;
+  return dias[fecha.getDay()] + ' ' + String(partes[2]).padStart(2, '0') + '/' + String(partes[1]).padStart(2, '0');
 }
 
 function textoHtml(valor) {
@@ -7700,183 +8889,6 @@ function textoHtml(valor) {
 
 function textoJs(valor) {
   return String(valor ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' ');
-}
-
-function renderizarTablaCateringCuadra() {
-  const tbody = document.getElementById('tabla-pedidos-catering-cuadra');
-  if (!tbody) return;
-
-  const hoy = (typeof obtenerFechaHoyLocal === 'function') ? obtenerFechaHoyLocal() : '';
-  const fechaVista = fechaCuadraActiva || hoy;
-  const pendientes = [];
-
-  Object.entries(dbRepartos || {}).forEach(([fecha, nodo]) => {
-    const arr = Array.isArray(nodo) ? nodo : Object.values(nodo || {});
-    arr.forEach(p => {
-      if (!p || p.origen !== 'catering-mostrador') return;
-      const fechaProduccion = p.fechaProduccion || fecha;
-      const fechaRetiro = p.fechaRetiro || '';
-      const siguePendiente = (fechaRetiro && fechaRetiro >= hoy) || fechaProduccion >= hoy;
-      if (hoy && !siguePendiente) return;
-      pendientes.push(Object.assign({}, p, { fechaProduccion: fechaProduccion }));
-    });
-  });
-
-  pendientes.sort((a, b) => {
-    const porFecha = (a.fechaProduccion || '').localeCompare(b.fechaProduccion || '');
-    if (porFecha !== 0) return porFecha;
-    return (a.clienteNombre || '').localeCompare(b.clienteNombre || '', 'es', { sensitivity: 'base' });
-  });
-
-  if (!pendientes.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="p-2 text-center text-gray-400 italic">No hay pedidos de catering pendientes.</td></tr>';
-    return;
-  }
-
-  tbody.innerHTML = pendientes.map(p => {
-    const id = textoHtml(p.id);
-    const saleEnEstaFecha = p.fechaProduccion === fechaVista;
-    const yaPaso = hoy && p.fechaProduccion < hoy;
-    const marca = saleEnEstaFecha
-      ? 'Sale a producción'
-      : (yaPaso ? 'Fecha ya pasada' : 'Aún no entra');
-    const colorMarca = saleEnEstaFecha
-      ? 'bg-amber-600 text-white'
-      : (yaPaso ? 'bg-gray-400 text-white' : 'bg-sky-700 text-white');
-    const fila = saleEnEstaFecha ? 'bg-amber-50' : 'bg-white';
-
-    return `
-      <tr class="border-b ${fila}">
-        <td class="p-2 font-medium text-gray-800">${textoHtml(p.clienteNombre || '-')}</td>
-        <td class="p-2">${textoHtml(p.producto || '-')}</td>
-        <td class="p-2 text-center font-bold">${textoHtml(p.unidades)}</td>
-        <td class="p-2 text-center text-gray-600">${textoHtml(formatearFechaCorta(p.fechaCarga))}</td>
-        <td class="p-2 text-center">${textoHtml(formatearFechaCorta(p.fechaRetiro))}</td>
-        <td class="p-2 text-center">
-          <div class="inline-block rounded px-2 py-1 bg-amber-300 text-amber-950 font-black leading-tight">
-            ${textoHtml(formatearFechaProduccion(p.fechaProduccion))}
-          </div>
-          <div class="mt-1"><span class="inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${colorMarca}">${marca}</span></div>
-        </td>
-        <td class="p-2 text-center whitespace-nowrap">
-          <button type="button" onclick="cargarParaEditarCatering('${id}')" class="text-blue-700 font-bold hover:underline mr-2">Editar</button>
-          <button type="button" onclick="eliminarPedidoCatering('${id}')" class="text-red-600 font-bold hover:underline">Eliminar</button>
-        </td>
-      </tr>`;
-  }).join('');
-}
-
-// 4. Guardar o actualizar pedido de catering (almacenado en la fecha de producción de la cuadra)
-function guardarPedidoCateringEspecial() {
-      const editId = document.getElementById('catering-edit-id').value;
-      const nombre = document.getElementById('cat-nombre').value.trim();
-      const telefono = document.getElementById('cat-telefono').value.trim();
-      const producto = document.getElementById('cat-producto').value;
-      const cantidad = parseFloat(document.getElementById('cat-cantidad').value);
-      const fechaCarga = document.getElementById('cat-fecha-carga').value;
-      const fechaRetiro = document.getElementById('cat-fecha-retiro').value;
-
-      if (!producto) {
-        alert("No hay productos de 48 horas. Cargalos primero en Catálogo Despacho.");
-        return;
-      }
-
-      if (!nombre || isNaN(cantidad) || cantidad <= 0 || !fechaCarga || !fechaRetiro) {
-        alert("⚠️ Por favor complete el nombre, cantidad válida, fecha de carga y fecha de retiro.");
-        return;
-      }
-
-      // Validar regla de 48 horas
-      const val = validarAnticipacionCatering(fechaCarga, fechaRetiro, producto);
-      if (!val.valido) {
-        alert(val.mensaje);
-        return;
-      }
-
-      const fechaProduccionCuadra = calcularFechaProduccionStr(fechaRetiro);
-
-      // Estructura del pedido especial con sucursal integrada
-      const pedidoData = {
-        id: editId ? editId : generarID('CAT'),
-        clienteNombre: `${nombre} (Tel: ${telefono || 'Sin tel'})`,
-        producto: producto,
-        unidades: cantidad,
-        unidPorPaq: 1,
-        precioUnitario: 0,
-        monto: 0,
-        origen: 'catering-mostrador',
-        sucursal: obtenerSucursalActiva(), // <--- Guarda si es 'alem' o 'espiga'
-        fechaCarga: fechaCarga,
-        fechaRetiro: fechaRetiro,
-        fechaProduccion: fechaProduccionCuadra,
-        pagado: false,
-        medioPago: "Pendiente"
-      };
-
-      if (editId) {
-        eliminarPedidoRepartoGlobal(editId);
-      }
-
-      guardarRepartoConSincronizacion(fechaProduccionCuadra, pedidoData);
-
-      limpiarFormularioCatering();
-      renderizarTablaCateringCuadra();
-      renderizarCuadra();
-      alert("¡Pedido de catering guardado con éxito!");
-    }
-// Función auxiliar para buscar y eliminar un pedido por su ID en cualquier fecha de la base de datos de repartos
-// 6. Cargar datos en el formulario para Editar
-function cargarParaEditarCatering(idBuscado) {
-  let pedidoEncontrado = null;
-  Object.values(dbRepartos || {}).forEach(pDia => {
-    const pArr = Array.isArray(pDia) ? pDia : Object.values(pDia || {});
-    pArr.forEach(p => {
-      if (p && p.id === idBuscado) pedidoEncontrado = p;
-    });
-  });
-
-  if (!pedidoEncontrado) return;
-
-  // Separar nombre y teléfono del string guardado "Nombre (Tel: 12345)"
-  let nombreLimpio = pedidoEncontrado.clienteNombre;
-  let telLimpio = "";
-  if (nombreLimpio.includes("(Tel:")) {
-    const partes = nombreLimpio.split("(Tel:");
-    nombreLimpio = partes[0].trim();
-    telLimpio = partes[1].replace(")", "").trim();
-  }
-
-  document.getElementById('catering-edit-id').value = pedidoEncontrado.id;
-  document.getElementById('cat-nombre').value = nombreLimpio;
-  document.getElementById('cat-telefono').value = telLimpio;
-  cargarSelectorCatering48(pedidoEncontrado.producto);
-  document.getElementById('cat-producto').value = pedidoEncontrado.producto;
-  document.getElementById('cat-cantidad').value = pedidoEncontrado.unidades;
-  if (pedidoEncontrado.fechaCarga) document.getElementById('cat-fecha-carga').value = pedidoEncontrado.fechaCarga;
-  if (pedidoEncontrado.fechaRetiro) document.getElementById('cat-fecha-retiro').value = pedidoEncontrado.fechaRetiro;
-
-  actualizarCalculoProduccionCatering();
-  document.getElementById('btn-cancelar-edicion-cat').classList.remove('hidden');
-  window.scrollTo({ top: document.getElementById('cat-nombre').offsetTop - 100, behavior: 'smooth' });
-}
-
-// 7. Eliminar pedido de catering
-function eliminarPedidoCatering(idBuscado) {
-  if (confirm("¿Está seguro de eliminar este pedido de catering?")) {
-    eliminarPedidoRepartoGlobal(idBuscado);
-    renderizarTablaCateringCuadra();
-    renderizarCuadra();
-  }
-}
-
-// 8. Limpiar formulario
-function limpiarFormularioCatering() {
-  document.getElementById('catering-edit-id').value = '';
-  document.getElementById('cat-nombre').value = '';
-  document.getElementById('cat-telefono').value = '';
-  document.getElementById('cat-cantidad').value = '';
-  document.getElementById('btn-cancelar-edicion-cat').classList.add('hidden');
-  inicializarFechasCatering();
 }
 
  function reabrirCajaRepartoAdmin() {
