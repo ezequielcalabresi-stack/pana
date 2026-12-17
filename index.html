@@ -370,7 +370,7 @@
           <h2 class="text-base font-bold text-blue-950 flex items-center gap-1">📅 4. Encargues y pedidos anticipados</h2>
           <span class="text-xs bg-blue-200 text-blue-900 px-2 py-1 rounded font-semibold">Según Catálogo: 24 h o 48 h</span>
         </div>
-        <p class="text-[11px] text-blue-800">El punto 1 suma solo panificados. El despacho y el mostrador salen en el punto 3. Los encargues de panificados y de 48 horas salen acá. En despacho se usa el Precio Mostrador, no el de Re-Venta.</p>
+        <p class="text-[11px] text-blue-800">El punto 1 suma solo panificados: es un circuito aparte. El despacho y el mostrador salen en el punto 3. Acá salen los pedidos de 24 horas, los de 48 horas y los encargues de panificados, cada uno identificado por su lista. En despacho se usa el Precio Mostrador, no el de Re-Venta.</p>
         <div id="fichas-agenda-encargues" class="space-y-2"></div>
 
         <input type="hidden" id="agenda-edit-id" value="">
@@ -824,9 +824,46 @@
         </div>
       </div>
 
+      <!-- ⏱️ PEDIDOS DE 24 HORAS -->
+      <div class="bg-emerald-50 p-4 rounded-xl shadow border border-emerald-300 space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-emerald-950">⏱️ Pedidos de 24 horas</h2>
+          <p class="text-[11px] text-emerald-900 mt-1">Lista aparte de los panificados. Lo que cargás acá se identifica como pedido de 24 horas: cuadra el día anterior a la entrega.</p>
+        </div>
+
+        <div class="bg-white p-3 rounded-lg border border-emerald-200 space-y-2 solo-admin">
+          <h3 class="text-xs font-bold text-gray-700">➕ Agregar producto de 24 horas</h3>
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
+            <input type="text" id="nuevo-24-nombre" placeholder="Nombre" class="border p-2 rounded text-xs md:col-span-1">
+            <input type="number" id="nuevo-24-unidades" placeholder="Mín. x Paq" class="border p-2 rounded text-xs">
+            <input type="number" id="nuevo-24-menor" placeholder="Precio Minorista ($)" class="border p-2 rounded text-xs">
+            <input type="number" id="nuevo-24-mayor" placeholder="Precio Mayorista ($)" class="border p-2 rounded text-xs">
+            <button type="button" onclick="agregarPedido24()" class="bg-emerald-800 text-white font-bold px-3 py-2 rounded text-xs hover:bg-emerald-900">Guardar</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto bg-white rounded-lg border">
+          <table class="w-full text-left text-xs md:text-sm">
+            <thead>
+              <tr class="bg-emerald-100 text-emerald-950 border-b">
+                <th class="p-2">Producto</th>
+                <th class="p-2">Mín. x Paquete</th>
+                <th class="p-2">Precio Minorista ($)</th>
+                <th class="p-2">Precio Mayorista ($)</th>
+                <th class="p-2 text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-pedidos-24"></tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- ⏱️ PEDIDOS DE 48 HORAS -->
       <div class="bg-sky-50 p-4 rounded-xl shadow border border-sky-300 space-y-4">
-        <h2 class="text-base font-bold text-sky-950">⏱️ Pedidos de 48 horas</h2>
+        <div>
+          <h2 class="text-base font-bold text-sky-950">⏱️ Pedidos de 48 horas</h2>
+          <p class="text-[11px] text-sky-900 mt-1">Lista aparte de los panificados. Lo que cargás acá se identifica como pedido de 48 horas: cuadra dos días antes de la entrega.</p>
+        </div>
 
         <div class="bg-white p-3 rounded-lg border border-sky-200 space-y-2 solo-admin">
           <h3 class="text-xs font-bold text-gray-700">➕ Agregar producto de 48 horas</h3>
@@ -1443,6 +1480,7 @@
 
     var dbUsuarios = {};
     var dbPanificados = {};
+    var dbPedidos24 = {};
     var dbPedidos48 = {};
     var dbAgenda = {};
     var agendaBorrador = [];
@@ -2331,6 +2369,7 @@ function agregarNotaMostrador() {
       if (key === 'db_proveedores') { dbProveedores = val || {}; renderizarTablaProveedores(); cargarBuscadorProveedores(); }
       if (key === 'db_insumos') { dbInsumos = val || {}; renderizarStockInsumos(); cargarSelectorInsumosFactura(); cargarSelectorInsumosMovimiento(); }
       if (key === 'db_panificados') { dbPanificados = val || {}; renderizarTablaPanificados(); cargarSelectorPanificadosReparto(); cargarSelectorProductosRecurrentes(); if (typeof cargarSelectorAgendaProductos === 'function') cargarSelectorAgendaProductos(); }
+      if (key === 'db_pedidos_24') { dbPedidos24 = val || {}; renderizarTablaPedidos24(); cargarSelectorCatering48(); }
       if (key === 'db_pedidos_48') { dbPedidos48 = val || {}; renderizarTablaPedidos48(); cargarSelectorCatering48(); }
       if (key === 'db_agenda') {
         dbAgenda = val || {};
@@ -2361,6 +2400,7 @@ function agregarNotaMostrador() {
     
     dbUsuarios = cargarDB('db_usuarios', window.LISTA_USUARIOS_BASE);
     dbPanificados = cargarDB('db_panificados', window.LISTA_PANIFICADOS_REPARTO_BASE);
+    dbPedidos24 = cargarDB('db_pedidos_24', {});
     dbPedidos48 = cargarDB('db_pedidos_48', {});
     dbAgenda = cargarDB('db_agenda', {});
     dbProductos = cargarDB('db_productos', window.LISTA_PRODUCTOS_BASE);
@@ -2426,6 +2466,7 @@ function inicializarAplicacion() {
       renderizarTablaProveedores();
       renderizarStockInsumos();
       renderizarTablaPanificados();
+      renderizarTablaPedidos24();
       renderizarTablaPedidos48();
       cargarSelectorCatering48();
       cargarSelectorAgendaClientes();
@@ -3520,7 +3561,7 @@ function verificarEsAdmin() {
       });
 
       // Deshabilitar todos los inputs, selects y botones de eliminación dentro de las tablas de precios si no es admin
-      document.querySelectorAll('#tabla-panificados-precios input, #tabla-panificados-precios button, #tabla-pedidos-48 input, #tabla-pedidos-48 button, #tabla-catalogo-precios input, #tabla-catalogo-precios button').forEach(el => {
+      document.querySelectorAll('#tabla-panificados-precios input, #tabla-panificados-precios button, #tabla-pedidos-24 input, #tabla-pedidos-24 button, #tabla-pedidos-48 input, #tabla-pedidos-48 button, #tabla-catalogo-precios input, #tabla-catalogo-precios button').forEach(el => {
         el.disabled = !esAdmin;
         if (!esAdmin) {
           el.style.backgroundColor = '#f3f4f6';
@@ -4266,53 +4307,8 @@ function guardarNodoProducto(nombre, datos) {
         notasHtml = '<p style="color: #9ca3af; font-style: italic; margin: 0; font-size: 12px;">Sin notas ni pedidos especiales registrados.</p>';
       }
 
-      // 3. Pedidos Catering / Anticipados
-      let cateringHtml = '';
-      const cateringItems = pedidosHoy.filter(p => p && p.origen === 'catering-mostrador');
-      gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) !== 'despacho' && origenProductoAgenda(it.producto) !== 'panificado').forEach(grupo => {
-        grupo.items.forEach(item => {
-          const tel = grupo.pedido.telefono ? ` (Tel: ${grupo.pedido.telefono})` : '';
-          const obs = grupo.pedido.observaciones ? ` · ${grupo.pedido.observaciones}` : '';
-          cateringItems.push({
-            clienteNombre: `${grupo.pedido.clienteNombre || '-'}${tel}${obs}`,
-            producto: item.producto,
-            unidades: item.unidades,
-            fechaRetiro: grupo.pedido.fechaEntrega,
-            sucursal: ''
-          });
-        });
-      });
-      cateringItems.sort((a, b) => (a.clienteNombre || '').localeCompare(b.clienteNombre || ''));
-
-      if (cateringItems.length === 0) {
-        cateringHtml = '<p style="color: #9ca3af; font-style: italic; margin: 0; font-size: 12px;">Sin encargues de 48 horas para esta fecha.</p>';
-      } else {
-        let cateringRows = '';
-        cateringItems.forEach(item => {
-          const letraSuc = item.sucursal === 'espiga' ? 'E' : 'A';
-          cateringRows += `
-            <tr>
-              <td style="padding: 8px 10px; font-size: 12px; font-weight: 600; color: #1f2937; border: 1.5px solid #1f2937;">${item.clienteNombre}</td>
-              <td style="padding: 8px 10px; font-size: 12px; color: #374151; border: 1.5px solid #1f2937;">${item.producto}</td>
-              <td style="padding: 8px 10px; text-align: center; font-size: 12px; font-weight: 800; color: #1e3a8a; width: 90px; border: 1.5px solid #1f2937;">${item.unidades} un.</td>
-              <td style="padding: 8px 10px; text-align: center; font-size: 12px; color: #4b5563; width: 110px; border: 1.5px solid #1f2937;">${item.fechaRetiro || '-'} (${letraSuc})</td>
-            </tr>
-          `;
-        });
-        cateringHtml = `
-          <div class="seccion-junta"><table style="width: 100%; border-collapse: collapse; border: 2px solid #111827; background-color: #ffffff;">
-            <thead>
-              <tr style="background-color: #1e3a8a; color: #ffffff;">
-                <th style="padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; border: 1.5px solid #111827;">Cliente / Teléfono</th>
-                <th style="padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; border: 1.5px solid #111827;">Producto</th>
-                <th style="padding: 8px 10px; text-align: center; font-size: 11px; font-weight: 700; text-transform: uppercase; width: 90px; border: 1.5px solid #111827;">Cantidad</th>
-                <th style="padding: 8px 10px; text-align: center; font-size: 11px; font-weight: 700; text-transform: uppercase; width: 110px; border: 1.5px solid #111827;">F. Retiro</th>
-              </tr>
-            </thead>
-            <tbody>${cateringRows}</tbody>
-          </table></div>
-        `;
-      }
+      const cateringLegacy = pedidosHoy.filter(p => p && p.origen === 'catering-mostrador');
+      const cateringHtml = htmlBloqueEncargues24y48(fechaCuadraActiva, cateringLegacy);
 
       const bloqueDespacho = htmlBloqueAgendaDespacho(fechaCuadraActiva);
       const bloqueEncarguesPan = htmlBloqueAgendaPanificados(fechaCuadraActiva);
@@ -6700,6 +6696,7 @@ function verificarCierreAutomaticoGlobal() {
       if (!pedido || pedido.origen === 'despacho') return false;
       if (pedido.origen === 'principal' || pedido.origen === 'cuadra' || pedido.origen === 'catering-mostrador') return true;
       if (dbPanificados && dbPanificados[pedido.producto]) return true;
+      if (dbPedidos24 && dbPedidos24[pedido.producto]) return true;
       if (dbPedidos48 && dbPedidos48[pedido.producto]) return true;
       return false;
     }
@@ -7305,6 +7302,139 @@ function verificarCierreAutomaticoGlobal() {
       }
     }
 
+    function nombreJsCatalogo(nombre) {
+      return String(nombre || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function conflictoEntrePedidos(nombre, destino) {
+      if (destino !== '48' && dbPedidos48 && dbPedidos48[nombre]) return 'Pedidos de 48 horas';
+      if (destino !== '24' && dbPedidos24 && dbPedidos24[nombre]) return 'Pedidos de 24 horas';
+      return '';
+    }
+
+    function confirmarSiPisaOtroCircuito(nombre, etiqueta) {
+      const donde = [];
+      if (dbPanificados && dbPanificados[nombre]) donde.push('Productos Panificados');
+      if (dbProductos && dbProductos[nombre]) donde.push('Catálogo Despacho');
+      if (!donde.length) return true;
+      return confirm(`"${nombre}" también está en ${donde.join(' y ')}. Esos circuitos quedan aparte. Si lo cargás en ${etiqueta}, al armar un pedido el sistema lo identifica por esta lista. ¿Seguir?`);
+    }
+
+    function renderizarTablaPedidos24() {
+      const tbody = document.getElementById('tabla-pedidos-24');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      if (!dbPedidos24 || Array.isArray(dbPedidos24)) dbPedidos24 = {};
+
+      const esAdmin = verificarEsAdmin();
+      const estadoDisabled = esAdmin ? '' : 'disabled style="background-color: #f3f4f6; cursor: not-allowed;"';
+      const lista = Object.entries(dbPedidos24).filter(([, p]) => p && typeof p === 'object');
+      lista.sort((a, b) => a[0].localeCompare(b[0], 'es', { sensitivity: 'base' }));
+
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-3 text-center text-gray-400 italic">No hay productos de 24 horas cargados.</td></tr>';
+        return;
+      }
+
+      lista.forEach(([nombre, p]) => {
+        const menorFmt = Number(p.menor || 0).toLocaleString('es-AR', { minimumFractionDigits: 0 });
+        const mayorFmt = Number(p.mayor || 0).toLocaleString('es-AR', { minimumFractionDigits: 0 });
+        const nombreJs = nombreJsCatalogo(nombre);
+        const tr = document.createElement('tr');
+        tr.className = "border-b hover:bg-gray-50";
+        tr.innerHTML = `
+          <td class="p-2 font-bold">${nombre}</td>
+          <td class="p-2">
+            <input type="number" value="${p.unidPorPaq || 0}" ${estadoDisabled}
+              onchange="actualizarPedido24('${nombreJs}', 'unidPorPaq', this)"
+              class="border p-1 rounded w-20 text-center font-bold">
+          </td>
+          <td class="p-2">
+            <div class="flex items-center gap-1">
+              <span>$</span>
+              <input type="text" value="${menorFmt}" ${estadoDisabled}
+                onchange="actualizarPedido24('${nombreJs}', 'menor', this)"
+                class="border p-1 rounded w-28 font-bold text-sm">
+            </div>
+          </td>
+          <td class="p-2">
+            <div class="flex items-center gap-1">
+              <span>$</span>
+              <input type="text" value="${mayorFmt}" ${estadoDisabled}
+                onchange="actualizarPedido24('${nombreJs}', 'mayor', this)"
+                class="border p-1 rounded w-28 font-bold text-emerald-950 text-sm">
+            </div>
+          </td>
+          <td class="p-2 text-center">
+            ${esAdmin ? `<button type="button" onclick="eliminarPedido24('${nombreJs}')" class="text-xs bg-red-600 text-white px-2 py-1 rounded font-bold hover:bg-red-700 shadow">✕</button>` : '<span class="text-gray-400 text-xs">Lectura</span>'}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function agregarPedido24() {
+      const nombre = document.getElementById('nuevo-24-nombre').value.trim();
+      const unids = parseInt(document.getElementById('nuevo-24-unidades').value);
+      const menor = parseFloat(document.getElementById('nuevo-24-menor').value);
+      const mayor = parseFloat(document.getElementById('nuevo-24-mayor').value);
+
+      if (!nombre || isNaN(unids) || isNaN(menor) || isNaN(mayor)) {
+        alert("Complete todos los campos del pedido de 24 horas.");
+        return;
+      }
+      if (!dbPedidos24 || Array.isArray(dbPedidos24)) dbPedidos24 = {};
+      if (dbPedidos24[nombre]) {
+        alert(`Ya existe un producto de 24 horas llamado "${nombre}".`);
+        return;
+      }
+      const cruce = conflictoEntrePedidos(nombre, '24');
+      if (cruce) {
+        alert(`"${nombre}" ya está en ${cruce}. Un producto no puede ser de 24 y de 48 horas a la vez.`);
+        return;
+      }
+      if (!confirmarSiPisaOtroCircuito(nombre, 'Pedidos de 24 horas')) return;
+
+      dbPedidos24[nombre] = { unidPorPaq: unids, menor, mayor };
+      guardarDB('db_pedidos_24', dbPedidos24);
+      renderizarTablaPedidos24();
+      cargarSelectorCatering48();
+      document.getElementById('nuevo-24-nombre').value = '';
+      document.getElementById('nuevo-24-unidades').value = '';
+      document.getElementById('nuevo-24-menor').value = '';
+      document.getElementById('nuevo-24-mayor').value = '';
+    }
+
+    function eliminarPedido24(nombre) {
+      if (!confirm(`¿Desea eliminar "${nombre}" de Pedidos de 24 horas?`)) return;
+      delete dbPedidos24[nombre];
+      guardarDB('db_pedidos_24', dbPedidos24);
+      renderizarTablaPedidos24();
+      cargarSelectorCatering48();
+    }
+
+    function actualizarPedido24(nombre, campo, inputElement) {
+      if (!dbPedidos24[nombre]) return;
+      const valorCrudo = inputElement.value;
+      const valorNumerico = campo === 'unidPorPaq' ? (parseInt(valorCrudo) || 0) : limpiarValorMoneda(valorCrudo);
+      dbPedidos24[nombre][campo] = valorNumerico;
+      guardarDB('db_pedidos_24', dbPedidos24);
+      if (campo !== 'unidPorPaq') {
+        inputElement.value = valorNumerico.toLocaleString('es-AR', { minimumFractionDigits: 0 });
+      }
+      const fila = inputElement.closest('tr');
+      if (fila) {
+        let alerta = fila.querySelector('.aviso-guardado');
+        if (!alerta) {
+          alerta = document.createElement('span');
+          alerta.className = 'aviso-guardado text-[10px] text-green-700 font-bold ml-2 bg-green-100 px-1.5 py-0.5 rounded';
+          inputElement.parentNode.appendChild(alerta);
+        }
+        alerta.textContent = 'Guardado ✓';
+        setTimeout(() => { alerta.textContent = ''; }, 1500);
+      }
+    }
+
     function renderizarTablaPedidos48() {
       const tbody = document.getElementById('tabla-pedidos-48');
       if (!tbody) return;
@@ -7373,6 +7503,12 @@ function verificarCierreAutomaticoGlobal() {
         alert(`Ya existe un producto de 48 horas llamado "${nombre}".`);
         return;
       }
+      const cruce = conflictoEntrePedidos(nombre, '48');
+      if (cruce) {
+        alert(`"${nombre}" ya está en ${cruce}. Un producto no puede ser de 24 y de 48 horas a la vez.`);
+        return;
+      }
+      if (!confirmarSiPisaOtroCircuito(nombre, 'Pedidos de 48 horas')) return;
 
       dbPedidos48[nombre] = { unidPorPaq: unids, menor, mayor };
       guardarDB('db_pedidos_48', dbPedidos48);
@@ -7649,6 +7785,7 @@ function verificarCierreAutomaticoGlobal() {
         },
         db_usuarios: dbUsuarios,
         db_panificados: dbPanificados,
+        db_pedidos_24: dbPedidos24,
         db_pedidos_48: dbPedidos48,
         db_productos: dbProductos,
         db_clientes: dbClientes,
@@ -7695,6 +7832,7 @@ function verificarCierreAutomaticoGlobal() {
         // Restauración completa de cada clave
         if (contenido.db_usuarios) guardarDB('db_usuarios', contenido.db_usuarios);
         if (contenido.db_panificados) guardarDB('db_panificados', contenido.db_panificados);
+        if (contenido.db_pedidos_24) guardarDB('db_pedidos_24', contenido.db_pedidos_24);
         if (contenido.db_pedidos_48) guardarDB('db_pedidos_48', contenido.db_pedidos_48);
         if (contenido.db_productos) guardarDB('db_productos', contenido.db_productos);
         if (contenido.db_clientes) guardarDB('db_clientes', contenido.db_clientes);
@@ -7804,13 +7942,28 @@ function esExcepcion48Despacho(nombre) {
 
 function catalogoAgenda(nombre) {
   const en48 = dbPedidos48 && dbPedidos48[nombre] && typeof dbPedidos48[nombre] === 'object';
+  const en24 = dbPedidos24 && dbPedidos24[nombre] && typeof dbPedidos24[nombre] === 'object';
   const enPan = dbPanificados && dbPanificados[nombre] && typeof dbPanificados[nombre] === 'object';
   const enDesp = dbProductos && dbProductos[nombre] && typeof dbProductos[nombre] === 'object';
   if (en48) return { tipo: '48h', origen: '48h', datos: dbPedidos48[nombre] };
+  if (en24) return { tipo: '24h', origen: '24h', datos: dbPedidos24[nombre] };
   if (enDesp && esExcepcion48Despacho(nombre)) return { tipo: '48h', origen: 'despacho', datos: dbProductos[nombre] };
   if (enPan) return { tipo: 'panificado', origen: 'panificado', datos: dbPanificados[nombre] };
   if (enDesp) return { tipo: 'panificado', origen: 'despacho', datos: dbProductos[nombre] };
   return null;
+}
+
+function etiquetaItemAgenda(it) {
+  if (!it) return '';
+  if (it.tipo === '48h') return '48 horas';
+  if (it.tipo === '24h') return '24 horas';
+  const origen = origenProductoAgenda(it.producto);
+  if (origen === 'panificado') return 'Panificado';
+  if (origen === 'despacho') return 'Despacho';
+  if (origen === '48h') return '48 horas';
+  if (origen === '24h') return '24 horas';
+  if (it.tipo === 'panificado') return 'Panificado';
+  return '24 horas';
 }
 
 function tipoProductoAgenda(nombre) {
@@ -7976,6 +8129,7 @@ function cargarSelectorAgendaProductos(productoExtra) {
   const conservar = productoExtra || sel.value;
   const vistos = {};
   const grupos = {
+    h24: [],
     h48: [],
     pan: [],
     desp24: [],
@@ -7986,15 +8140,18 @@ function cargarSelectorAgendaProductos(productoExtra) {
     const cat = catalogoAgenda(nombre);
     if (!cat) return;
     vistos[nombre] = true;
-    if (cat.origen === 'despacho' && cat.tipo === '48h') grupos.desp48.push(nombre);
+    if (cat.origen === '24h') grupos.h24.push(nombre);
+    else if (cat.origen === 'despacho' && cat.tipo === '48h') grupos.desp48.push(nombre);
     else if (cat.tipo === '48h') grupos.h48.push(nombre);
     else if (cat.origen === 'despacho') grupos.desp24.push(nombre);
     else grupos.pan.push(nombre);
   }
+  Object.keys(dbPedidos24 || {}).forEach(sumarOpcion);
   Object.keys(dbPedidos48 || {}).forEach(sumarOpcion);
   Object.keys(dbProductos || {}).forEach(sumarOpcion);
   Object.keys(dbPanificados || {}).forEach(sumarOpcion);
   const ordenar = (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' });
+  grupos.h24.sort(ordenar);
   grupos.h48.sort(ordenar);
   grupos.pan.sort(ordenar);
   grupos.desp24.sort(ordenar);
@@ -8018,10 +8175,11 @@ function cargarSelectorAgendaProductos(productoExtra) {
     });
     sel.appendChild(grupo);
   }
+  agregarGrupo('Pedidos de 24 horas', grupos.h24);
   agregarGrupo('Pedidos de 48 horas', grupos.h48);
   agregarGrupo('Despacho con regla de 48 horas', grupos.desp48);
-  agregarGrupo('Productos Panificados (24 horas)', grupos.pan);
-  agregarGrupo('Catálogo Despacho (24 horas)', grupos.desp24);
+  agregarGrupo('Productos Panificados', grupos.pan);
+  agregarGrupo('Catálogo Despacho', grupos.desp24);
 
   if (conservar) sel.value = conservar;
 }
@@ -8125,7 +8283,7 @@ function actualizarAvisoAgenda(mensaje) {
   }
   if (!agendaBorrador.length) {
     if (label) label.textContent = mensaje || 'Completá el cliente y agregá un renglón: el pedido se guarda solo.';
-    if (aviso) aviso.textContent = '24 horas (panificados y despacho): cuadra el día anterior. 48 horas: cuadra dos días antes, con al menos 2 días entre la carga y la entrega.';
+    if (aviso) aviso.textContent = 'Pedidos de 24 horas: cuadra el día anterior. Pedidos de 48 horas: cuadra dos días antes, con al menos 2 días entre la carga y la entrega. Los panificados siguen su circuito aparte.';
     return;
   }
   const texto = agendaBorrador.map(it => `${it.producto}: ${formatearFechaProduccion(it.fechaProduccion)}`).join(' · ');
@@ -8144,7 +8302,7 @@ function renderizarBorradorAgenda() {
   tbody.innerHTML = agendaBorrador.map((it, indice) => `
     <tr class="border-b">
       <td class="p-2 font-semibold">${textoHtml(it.producto)}</td>
-      <td class="p-2">${it.tipo === '48h' ? '48 horas' : '24 horas'}</td>
+      <td class="p-2">${etiquetaItemAgenda(it)}</td>
       <td class="p-2 text-center"><input type="number" step="0.01" min="0.01" value="${Number(it.unidades) || 0}" onchange="editarCantidadBorradorAgenda(${indice}, this.value)" class="w-20 border rounded p-1 text-xs font-bold text-center"></td>
       <td class="p-2"><input type="number" step="0.01" min="0" value="${Number(it.precioUnitario) || 0}" onchange="editarPrecioBorradorAgenda(${indice}, this.value)" class="w-24 border rounded p-1 text-xs font-bold"></td>
       <td class="p-2">${textoHtml(formatearFechaProduccion(it.fechaProduccion))}</td>
@@ -8496,7 +8654,7 @@ function construirFilasAgenda() {
       fechaEntrega: ped.fechaEntrega,
       fechasProd: fechasProd,
       primera: fechasProd.slice().sort()[0] || '',
-      detalle: (ped.items || []).map(it => `${it.producto} x${it.unidades} · $${(Number(it.monto) || 0).toLocaleString('es-AR')}`).join(' · '),
+      detalle: (ped.items || []).map(it => `${it.producto} (${etiquetaItemAgenda(it)}) x${it.unidades} · $${(Number(it.monto) || 0).toLocaleString('es-AR')}`).join(' · '),
       legacy: false,
       pagado: !!ped.pagado,
       retirado: !!ped.retirado,
@@ -8647,7 +8805,7 @@ function renderizarTablaCateringCuadra() {
 function htmlFichaAgenda(grupo) {
   const ped = grupo.pedido;
   const modo = textoModoAgenda(ped.modalidad, ped.sucursal);
-  const lineas = grupo.items.map(it => `<div class="text-sm text-gray-800">${textoHtml(it.producto)} · ${textoHtml(it.unidades)} · $${(Number(it.monto) || 0).toLocaleString('es-AR')}</div>`).join('');
+  const lineas = grupo.items.map(it => `<div class="text-sm text-gray-800">${textoHtml(it.producto)} · ${textoHtml(etiquetaItemAgenda(it))} · ${textoHtml(it.unidades)} · $${(Number(it.monto) || 0).toLocaleString('es-AR')}</div>`).join('');
   const extra = [etiquetaPanaderiaAgenda(ped.sucursal), ped.telefono, ped.observaciones].filter(Boolean).join(' · ');
   return `<div class="p-3 bg-white rounded-lg border border-amber-300">
     <div class="flex justify-between items-start gap-2">
@@ -8671,15 +8829,88 @@ function renderizarPedidosProduccionAgenda() {
       : '';
   }
   if (enc) {
-    const grupos = gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) !== 'despacho');
-    enc.innerHTML = grupos.length
-      ? `<h3 class="text-sm font-bold text-blue-950 mb-1">Encargues de esta producción</h3>${grupos.map(htmlFichaAgenda).join('')}`
-      : '';
+    const pan = gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === 'panificado');
+    const h24 = gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === '24h');
+    const h48 = gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === '48h');
+    const bloques = [];
+    if (pan.length) bloques.push(`<h3 class="text-sm font-bold text-amber-900 mb-1">Encargues de panificados</h3>${pan.map(htmlFichaAgenda).join('')}`);
+    if (h24.length) bloques.push(`<h3 class="text-sm font-bold text-emerald-900 mb-1">Pedidos de 24 horas</h3>${h24.map(htmlFichaAgenda).join('')}`);
+    if (h48.length) bloques.push(`<h3 class="text-sm font-bold text-blue-950 mb-1">Pedidos de 48 horas</h3>${h48.map(htmlFichaAgenda).join('')}`);
+    enc.innerHTML = bloques.join('');
   }
 }
 
 function renderizarFichasAgendaPanificados() {
   renderizarPedidosProduccionAgenda();
+}
+
+function htmlTablaEncarguesPrint(items, colorEncabezado) {
+  if (!items.length) return '';
+  let rows = '';
+  items.forEach(item => {
+    const letraSuc = item.sucursal === 'espiga' ? 'E' : 'A';
+    rows += `
+      <tr>
+        <td style="padding: 8px 10px; font-size: 12px; font-weight: 600; color: #1f2937; border: 1.5px solid #1f2937;">${item.clienteNombre}</td>
+        <td style="padding: 8px 10px; font-size: 12px; color: #374151; border: 1.5px solid #1f2937;">${item.producto}</td>
+        <td style="padding: 8px 10px; text-align: center; font-size: 12px; font-weight: 800; color: #1e3a8a; width: 90px; border: 1.5px solid #1f2937;">${item.unidades} un.</td>
+        <td style="padding: 8px 10px; text-align: center; font-size: 12px; color: #4b5563; width: 110px; border: 1.5px solid #1f2937;">${item.fechaRetiro || '-'} (${letraSuc})</td>
+      </tr>`;
+  });
+  return `<div class="seccion-junta"><table style="width: 100%; border-collapse: collapse; border: 2px solid #111827; background-color: #ffffff;">
+    <thead>
+      <tr style="background-color: ${colorEncabezado}; color: #ffffff;">
+        <th style="padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; border: 1.5px solid #111827;">Cliente / Teléfono</th>
+        <th style="padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; border: 1.5px solid #111827;">Producto</th>
+        <th style="padding: 8px 10px; text-align: center; font-size: 11px; font-weight: 700; text-transform: uppercase; width: 90px; border: 1.5px solid #111827;">Cantidad</th>
+        <th style="padding: 8px 10px; text-align: center; font-size: 11px; font-weight: 700; text-transform: uppercase; width: 110px; border: 1.5px solid #111827;">F. Retiro</th>
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
+}
+
+function itemsEncargueDesdeAgenda(fecha, aceptar) {
+  const items = [];
+  gruposAgendaProduccion(fecha, aceptar).forEach(grupo => {
+    grupo.items.forEach(item => {
+      const tel = grupo.pedido.telefono ? ` (Tel: ${grupo.pedido.telefono})` : '';
+      const obs = grupo.pedido.observaciones ? ` · ${grupo.pedido.observaciones}` : '';
+      items.push({
+        clienteNombre: `${grupo.pedido.clienteNombre || '-'}${tel}${obs}`,
+        producto: item.producto,
+        unidades: item.unidades,
+        fechaRetiro: grupo.pedido.fechaEntrega,
+        sucursal: grupo.pedido.sucursal || ''
+      });
+    });
+  });
+  return items;
+}
+
+function htmlBloqueEncargues24y48(fecha, legacyItems) {
+  const de24 = itemsEncargueDesdeAgenda(fecha, it => origenProductoAgenda(it.producto) === '24h');
+  const de48 = itemsEncargueDesdeAgenda(fecha, it => origenProductoAgenda(it.producto) === '48h');
+  (legacyItems || []).forEach(p => {
+    if (!p) return;
+    de48.push({
+      clienteNombre: p.clienteNombre,
+      producto: p.producto,
+      unidades: p.unidades,
+      fechaRetiro: p.fechaRetiro,
+      sucursal: p.sucursal || ''
+    });
+  });
+  const ordenar = (a, b) => (a.clienteNombre || '').localeCompare(b.clienteNombre || '', 'es');
+  de24.sort(ordenar);
+  de48.sort(ordenar);
+  if (!de24.length && !de48.length) {
+    return '<p style="color: #9ca3af; font-style: italic; margin: 0; font-size: 12px;">Sin pedidos de 24 ni de 48 horas para esta fecha.</p>';
+  }
+  let html = '';
+  if (de24.length) html += '<h3 style="font-size: 12px; font-weight: 700; color: #065f46; margin: 10px 0 6px 0;">Pedidos de 24 horas</h3>' + htmlTablaEncarguesPrint(de24, '#065f46');
+  if (de48.length) html += '<h3 style="font-size: 12px; font-weight: 700; color: #1e3a8a; margin: 10px 0 6px 0;">Pedidos de 48 horas</h3>' + htmlTablaEncarguesPrint(de48, '#1e3a8a');
+  return html;
 }
 
 function htmlBloqueAgendaDespacho(fecha) {
