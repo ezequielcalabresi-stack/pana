@@ -370,7 +370,7 @@
           <h2 class="text-base font-bold text-blue-950 flex items-center gap-1">📅 4. Encargues y pedidos anticipados</h2>
           <span class="text-xs bg-blue-200 text-blue-900 px-2 py-1 rounded font-semibold">Según Catálogo: 24 h o 48 h</span>
         </div>
-        <p class="text-[11px] text-blue-800">El punto 1 suma solo panificados: es un circuito aparte. El despacho y el mostrador salen en el punto 3. Acá salen los pedidos de 24 horas, los de 48 horas y los encargues de panificados, cada uno identificado por su lista. En despacho se usa el Precio Mostrador, no el de Re-Venta.</p>
+        <p class="text-[11px] text-blue-800">El punto 1 suma solo panificados: es un circuito aparte. El despacho y el mostrador salen en el punto 3. Acá salen los pedidos de 24 horas, los de 48 horas y los encargues de panificados, cada uno identificado por su lista. Los de 24 horas salen a cuadra el día de entrega. Los de 48 horas salen el día anterior. En despacho se usa el Precio Mostrador, no el de Re-Venta.</p>
         <div id="fichas-agenda-encargues" class="space-y-2"></div>
 
         <input type="hidden" id="agenda-edit-id" value="">
@@ -383,16 +383,16 @@
           </div>
           <div>
             <label class="text-[11px] font-bold text-gray-700 block">Nombre:</label>
-            <input type="text" id="agenda-nombre" placeholder="Ej: Juan Pérez" onchange="guardarCambiosCabeceraAgenda()" class="border p-2 rounded w-full text-xs font-semibold">
+            <input type="text" id="agenda-nombre" placeholder="Ej: Juan Pérez" onchange="actualizarAvisoAgenda()" class="border p-2 rounded w-full text-xs font-semibold">
           </div>
           <div>
             <label class="text-[11px] font-bold text-gray-700 block">Teléfono:</label>
-            <input type="text" id="agenda-telefono" placeholder="Ej: 2346-123456" onchange="guardarCambiosCabeceraAgenda()" class="border p-2 rounded w-full text-xs">
+            <input type="text" id="agenda-telefono" placeholder="Ej: 2346-123456" onchange="actualizarAvisoAgenda()" class="border p-2 rounded w-full text-xs">
           </div>
           <div>
             <label class="text-[11px] font-bold text-gray-700 block">Despacho o reparto:</label>
             <input type="hidden" id="agenda-sucursal" value="">
-            <select id="agenda-modalidad" onchange="guardarCambiosCabeceraAgenda()" class="border p-2 rounded w-full text-xs font-bold bg-white">
+            <select id="agenda-modalidad" onchange="actualizarAvisoAgenda()" class="border p-2 rounded w-full text-xs font-bold bg-white">
               <option value="">-- Elegir --</option>
               <option value="reparto">Reparto (hoja de ruta)</option>
               <option value="despacho">Despacho (retiro en el local)</option>
@@ -401,11 +401,11 @@
           </div>
           <div class="md:col-span-3">
             <label class="text-[11px] font-bold text-gray-700 block">Observaciones (dirección u otra nota):</label>
-            <input type="text" id="agenda-obs" placeholder="Ej: llevar a club 22 de octubre" onchange="guardarCambiosCabeceraAgenda()" class="border p-2 rounded w-full text-xs">
+            <input type="text" id="agenda-obs" placeholder="Ej: llevar a club 22 de octubre" onchange="actualizarAvisoAgenda()" class="border p-2 rounded w-full text-xs">
           </div>
           <div>
             <label class="text-[11px] font-bold text-gray-700 block">Fecha de carga:</label>
-            <input type="date" id="agenda-fecha-carga" onchange="guardarCambiosCabeceraAgenda()" class="border p-2 rounded w-full text-xs bg-gray-50 font-medium">
+            <input type="date" id="agenda-fecha-carga" onchange="actualizarAvisoAgenda()" class="border p-2 rounded w-full text-xs bg-gray-50 font-medium">
           </div>
           <div>
             <label class="text-[11px] font-bold text-gray-700 block">Fecha de entrega:</label>
@@ -443,8 +443,11 @@
         </div>
 
         <div class="flex justify-between items-center gap-2 bg-blue-100 p-2 rounded border border-blue-200 text-xs font-semibold text-blue-900">
-          <span id="label-info-produccion-auto">Completá el cliente y agregá un renglón: el pedido se guarda solo.</span>
-          <button type="button" id="btn-cancelar-edicion-agenda" onclick="limpiarFormularioAgenda()" class="hidden bg-gray-600 hover:bg-gray-700 text-white px-3 py-1.5 rounded text-xs shrink-0">Nuevo pedido</button>
+          <span id="label-info-produccion-auto">Completá el cliente, agregá un renglón y tocá Guardar pedido.</span>
+          <div class="flex gap-2 shrink-0">
+            <button type="button" id="btn-cancelar-edicion-agenda" onclick="limpiarFormularioAgenda()" class="hidden bg-gray-600 hover:bg-gray-700 text-white px-3 py-1.5 rounded text-xs">Cancelar</button>
+            <button type="button" id="btn-guardar-agenda" onclick="aceptarPedidoAgenda()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-1.5 rounded text-xs shadow">Guardar pedido</button>
+          </div>
         </div>
 
         <div class="mt-3">
@@ -468,7 +471,7 @@
 
         <div class="mt-4 bg-white p-3 rounded-lg border border-slate-300">
           <h3 class="text-xs font-bold text-slate-800 mb-1">Historial de pedidos <span id="agenda-historial-cuenta" class="font-semibold text-slate-500"></span></h3>
-          <p class="text-[11px] text-slate-600 mb-2">Se muestran los últimos 5 pedidos, con la panadería que los cargó. Para ver otros, elegí desde y hasta.</p>
+          <p class="text-[11px] text-slate-600 mb-2">Se muestran los últimos 15 pedidos, con la panadería que los cargó. Para ver otros, elegí desde y hasta o buscá por cliente.</p>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-2">
             <input type="search" id="agenda-historial-busca" oninput="renderizarHistorialAgenda()" placeholder="Buscar cliente, teléfono o producto" class="border p-2 rounded text-xs md:col-span-2">
             <select id="agenda-historial-estado" onchange="renderizarHistorialAgenda()" class="border p-2 rounded text-xs bg-white font-semibold">
@@ -486,7 +489,7 @@
               <label class="text-[11px] font-bold text-slate-700 block">Hasta</label>
               <input type="date" id="agenda-historial-hasta" onchange="renderizarHistorialAgenda()" class="border p-2 rounded text-xs w-full bg-white">
             </div>
-            <button type="button" onclick="limpiarFechasHistorialAgenda()" class="bg-slate-600 hover:bg-slate-700 text-white font-bold px-3 py-2 rounded text-xs">Últimos 5</button>
+            <button type="button" onclick="limpiarFechasHistorialAgenda()" class="bg-slate-600 hover:bg-slate-700 text-white font-bold px-3 py-2 rounded text-xs">Últimos 15</button>
           </div>
           <p id="agenda-historial-aviso" class="text-[11px] text-slate-500 mb-2"></p>
           <div class="overflow-x-auto rounded border">
@@ -828,7 +831,7 @@
       <div class="bg-emerald-50 p-4 rounded-xl shadow border border-emerald-300 space-y-4">
         <div>
           <h2 class="text-base font-bold text-emerald-950">⏱️ Pedidos de 24 horas</h2>
-          <p class="text-[11px] text-emerald-900 mt-1">Lista aparte de los panificados. Lo que cargás acá se identifica como pedido de 24 horas: cuadra el día anterior a la entrega.</p>
+          <p class="text-[11px] text-emerald-900 mt-1">Lista aparte de los panificados. Lo que cargás acá se identifica como pedido de 24 horas: se carga un día y sale a cuadra al día siguiente, el mismo día de la entrega.</p>
         </div>
 
         <div class="bg-white p-3 rounded-lg border border-emerald-200 space-y-2 solo-admin">
@@ -862,7 +865,7 @@
       <div class="bg-sky-50 p-4 rounded-xl shadow border border-sky-300 space-y-4">
         <div>
           <h2 class="text-base font-bold text-sky-950">⏱️ Pedidos de 48 horas</h2>
-          <p class="text-[11px] text-sky-900 mt-1">Lista aparte de los panificados. Lo que cargás acá se identifica como pedido de 48 horas: cuadra dos días antes de la entrega.</p>
+          <p class="text-[11px] text-sky-900 mt-1">Lista aparte de los panificados. Lo que cargás acá se identifica como pedido de 48 horas: hace falta al menos 2 días entre la carga y la entrega, y sale a cuadra el día anterior a la entrega.</p>
         </div>
 
         <div class="bg-white p-3 rounded-lg border border-sky-200 space-y-2 solo-admin">
@@ -2214,7 +2217,7 @@ function cargarDB(key, fallback) {
             // Una regla borrada no puede volver desde la copia vieja de otro teléfono
             valorLocal = valRemoto;
           } else if (key === 'db_agenda' && typeof valRemoto === 'object' && !Array.isArray(valRemoto)) {
-            valorLocal = valRemoto;
+            valorLocal = (typeof normalizarDbAgenda === 'function') ? normalizarDbAgenda(valRemoto) : valRemoto;
           } else if (key === 'db_productos' && typeof valRemoto === 'object' && !Array.isArray(valRemoto)) {
             valorLocal = fusionarProductosDesdeRemoto(valRemoto, valorLocal);
           } else if (key === 'db_clientes' && typeof valRemoto === 'object' && !Array.isArray(valRemoto)) {
@@ -2368,15 +2371,16 @@ function agregarNotaMostrador() {
       if (key === 'db_clientes') { dbClientes = val || {}; renderizarTablaClientes(); cargarSelectorClientesReparto(); cargarBuscadorClientes(); cargarSelectorClientesRecurrentes(); if (typeof cargarSelectorAgendaClientes === 'function') cargarSelectorAgendaClientes(); }
       if (key === 'db_proveedores') { dbProveedores = val || {}; renderizarTablaProveedores(); cargarBuscadorProveedores(); }
       if (key === 'db_insumos') { dbInsumos = val || {}; renderizarStockInsumos(); cargarSelectorInsumosFactura(); cargarSelectorInsumosMovimiento(); }
-      if (key === 'db_panificados') { dbPanificados = val || {}; renderizarTablaPanificados(); cargarSelectorPanificadosReparto(); cargarSelectorProductosRecurrentes(); if (typeof cargarSelectorAgendaProductos === 'function') cargarSelectorAgendaProductos(); }
-      if (key === 'db_pedidos_24') { dbPedidos24 = val || {}; renderizarTablaPedidos24(); cargarSelectorCatering48(); }
-      if (key === 'db_pedidos_48') { dbPedidos48 = val || {}; renderizarTablaPedidos48(); cargarSelectorCatering48(); }
+      if (key === 'db_panificados') { dbPanificados = val || {}; renderizarTablaPanificados(); cargarSelectorPanificadosReparto(); cargarSelectorProductosRecurrentes(); if (typeof cargarSelectorAgendaProductos === 'function') cargarSelectorAgendaProductos(); if (typeof actualizarFechasProduccionAgenda === 'function') actualizarFechasProduccionAgenda(); }
+      if (key === 'db_pedidos_24') { dbPedidos24 = val || {}; renderizarTablaPedidos24(); cargarSelectorCatering48(); if (typeof actualizarFechasProduccionAgenda === 'function') actualizarFechasProduccionAgenda(); }
+      if (key === 'db_pedidos_48') { dbPedidos48 = val || {}; renderizarTablaPedidos48(); cargarSelectorCatering48(); if (typeof actualizarFechasProduccionAgenda === 'function') actualizarFechasProduccionAgenda(); }
       if (key === 'db_agenda') {
-        dbAgenda = val || {};
+        dbAgenda = (typeof normalizarDbAgenda === 'function') ? normalizarDbAgenda(val || {}) : (val || {});
+        if (typeof actualizarFechasProduccionAgenda === 'function') actualizarFechasProduccionAgenda();
         if (typeof renderizarCuadra === 'function') renderizarCuadra();
         if (typeof renderizarPlanillaReparto === 'function') renderizarPlanillaReparto();
       }
-      if (key === 'db_productos') { dbProductos = val || {}; renderizarTablaCatalogo(); cargarSelectorDespachoReparto(); cargarSelectorProductosRecurrentes(); if (typeof cargarSelectorAgendaProductos === 'function') cargarSelectorAgendaProductos(); }
+      if (key === 'db_productos') { dbProductos = val || {}; renderizarTablaCatalogo(); cargarSelectorDespachoReparto(); cargarSelectorProductosRecurrentes(); if (typeof cargarSelectorAgendaProductos === 'function') cargarSelectorAgendaProductos(); if (typeof actualizarFechasProduccionAgenda === 'function') actualizarFechasProduccionAgenda(); }
       if (key === 'db_usuarios') { dbUsuarios = val || {}; renderizarTablaUsuarios(); renderizarUsuariosSelect(); }
       if (key === 'db_cajas_diarias') { dbCajasDiarias = val || {}; cargarCajasHoyUI(); renderizarReportesMensuales(); }
       if (key === 'db_egresos_caja') { dbEgresosCaja = val || {}; renderizarTablaEgresosHoy(); renderizarReportesMensuales(); }
@@ -2404,6 +2408,7 @@ function agregarNotaMostrador() {
     dbPedidos48 = cargarDB('db_pedidos_48', {});
     dbAgenda = cargarDB('db_agenda', {});
     dbProductos = cargarDB('db_productos', window.LISTA_PRODUCTOS_BASE);
+    if (typeof actualizarFechasProduccionAgenda === 'function') actualizarFechasProduccionAgenda();
     dbClientes = cargarDB('db_clientes', {});
     dbProveedores = cargarDB('db_proveedores', {});
     dbInsumos = cargarDB('db_insumos', {});
@@ -4618,6 +4623,7 @@ function imprimirListadoProductos() {
       }, 300);
     }
 function renderizarCuadra() {
+      if (typeof actualizarFechasProduccionAgenda === 'function') actualizarFechasProduccionAgenda();
       renderizarTablaCateringCuadra();
       const fechaFormateada = obtenerFechaConDia(fechaCuadraActiva);
       const lblCua = document.getElementById('label-fecha-cuadra'); 
@@ -7920,7 +7926,9 @@ function diasDeAnticipacion(desde, hasta) {
 }
 
 function fechaProduccionAgenda(fechaEntrega, tipo) {
-  return sumarDiasISO(fechaEntrega, tipo === '48h' ? -2 : -1);
+  // 24 horas, panificados y despacho: salen a cuadra el día de entrega (de un día para el otro).
+  // 48 horas: salen a cuadra el día anterior, para que entren en la hoja que se imprime a la tarde.
+  return sumarDiasISO(fechaEntrega, tipo === '48h' ? -1 : 0);
 }
 
 function normalizarNombreAgenda(nombre) {
@@ -7992,9 +8000,65 @@ function textoPrecioCatalogo(cat) {
   return '$' + menor.toLocaleString('es-AR') + ' / $' + mayor.toLocaleString('es-AR');
 }
 
+function itemsAgendaDe(ped) {
+  if (!ped) return [];
+  if (Array.isArray(ped.items)) return ped.items.filter(Boolean);
+  if (ped.items && typeof ped.items === 'object') return Object.values(ped.items).filter(Boolean);
+  return [];
+}
+
+function normalizarDbAgenda(db) {
+  const salida = {};
+  Object.entries(db || {}).forEach(([id, ped]) => {
+    if (!ped || typeof ped !== 'object') return;
+    const copia = Object.assign({}, ped);
+    copia.id = copia.id || id;
+    copia.items = itemsAgendaDe(copia);
+    salida[copia.id] = copia;
+  });
+  return salida;
+}
+
+function tipoVigenteItemAgenda(it) {
+  if (!it) return '24h';
+  return tipoProductoAgenda(it.producto) || it.tipo || '24h';
+}
+
+function actualizarFechasProduccionAgenda() {
+  if (actualizarFechasProduccionAgenda.enCurso) return;
+  if (!dbAgenda || typeof dbAgenda !== 'object') return;
+  actualizarFechasProduccionAgenda.enCurso = true;
+  try {
+  dbAgenda = normalizarDbAgenda(dbAgenda);
+  const pendientes = [];
+  Object.values(dbAgenda).forEach(ped => {
+    if (!ped || !ped.fechaEntrega) return;
+    let cambioPedido = false;
+    (ped.items || []).forEach(it => {
+      if (!it) return;
+      const tipo = tipoVigenteItemAgenda(it);
+      const fecha = fechaProduccionAgenda(ped.fechaEntrega, tipo);
+      if (it.tipo !== tipo || it.fechaProduccion !== fecha) {
+        it.tipo = tipo;
+        it.fechaProduccion = fecha;
+        cambioPedido = true;
+      }
+    });
+    if (cambioPedido) pendientes.push(ped);
+  });
+  if (!pendientes.length) {
+    localStorage.setItem('db_agenda', JSON.stringify(dbAgenda));
+    return;
+  }
+  pendientes.forEach(ped => persistirAgenda(ped.id, ped));
+  } finally {
+    actualizarFechasProduccionAgenda.enCurso = false;
+  }
+}
+
 function pedidosAgendaLista() {
   if (!dbAgenda || typeof dbAgenda !== 'object') return [];
-  return Object.values(dbAgenda).filter(ped => ped && ped.id && Array.isArray(ped.items));
+  return Object.values(normalizarDbAgenda(dbAgenda)).filter(ped => ped && ped.id && Array.isArray(ped.items));
 }
 
 function pedidosCateringLegacy() {
@@ -8215,7 +8279,7 @@ function completarAgendaDesdeCliente() {
   if (nombre) nombre.value = cli.nombre || '';
   if (tel) tel.value = cli.telefono || '';
   if (obs && !obs.value.trim() && cli.direccion) obs.value = cli.direccion;
-  guardarCambiosCabeceraAgenda();
+  actualizarAvisoAgenda();
 }
 
 function actualizarPrecioAgenda() {
@@ -8257,7 +8321,7 @@ function errorPedidoAgenda(cab, items) {
   const dias = diasDeAnticipacion(cab.fechaCarga, cab.fechaEntrega);
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
-    if (it.tipo === '48h' && dias < 2) return `"${it.producto}" necesita al menos 48 horas entre la carga y la entrega.`;
+    if (tipoVigenteItemAgenda(it) === '48h' && dias < 2) return `"${it.producto}" necesita al menos 48 horas entre la carga y la entrega.`;
   }
   return '';
 }
@@ -8267,27 +8331,29 @@ function actualizarAvisoAgenda(mensaje) {
   const aviso = document.getElementById('agenda-aviso-fechas');
   const modo = document.getElementById('agenda-modo');
   const btn = document.getElementById('btn-cancelar-edicion-agenda');
+  const btnGuardar = document.getElementById('btn-guardar-agenda');
   const editId = document.getElementById('agenda-edit-id')?.value || '';
   const legacyId = document.getElementById('agenda-legacy-id')?.value || '';
   const nombre = document.getElementById('agenda-nombre')?.value.trim() || '';
   const activo = !!(editId || legacyId);
   if (btn) btn.classList.toggle('hidden', !activo);
+  if (btnGuardar) btnGuardar.textContent = activo ? 'Aceptar modificación' : 'Guardar pedido';
   if (modo) {
     if (activo) {
       modo.classList.remove('hidden');
-      modo.textContent = 'Editando el pedido' + (nombre ? ' de ' + nombre : '') + '. Cada cambio se guarda solo. «Nuevo pedido» empieza otro.';
+      modo.textContent = 'Editando el pedido' + (nombre ? ' de ' + nombre : '') + '. Los cambios se aplican al tocar «Aceptar modificación».';
     } else {
       modo.classList.add('hidden');
       modo.textContent = '';
     }
   }
   if (!agendaBorrador.length) {
-    if (label) label.textContent = mensaje || 'Completá el cliente y agregá un renglón: el pedido se guarda solo.';
-    if (aviso) aviso.textContent = 'Pedidos de 24 horas: cuadra el día anterior. Pedidos de 48 horas: cuadra dos días antes, con al menos 2 días entre la carga y la entrega. Los panificados siguen su circuito aparte.';
+    if (label) label.textContent = mensaje || (activo ? 'Modificá el pedido y tocá Aceptar modificación.' : 'Completá el cliente, agregá un renglón y tocá Guardar pedido.');
+    if (aviso) aviso.textContent = 'Pedidos de 24 horas: salen a cuadra el día de entrega. Pedidos de 48 horas: salen el día anterior, con al menos 2 días entre la carga y la entrega. Los panificados siguen su circuito aparte.';
     return;
   }
   const texto = agendaBorrador.map(it => `${it.producto}: ${formatearFechaProduccion(it.fechaProduccion)}`).join(' · ');
-  const prefijo = mensaje ? (mensaje + ' ') : (activo ? 'Pedido guardado. ' : '');
+  const prefijo = mensaje ? (mensaje + ' ') : (activo ? 'Hay cambios sin aceptar. ' : '');
   if (label) label.textContent = prefijo + 'Producción en cuadra: ' + texto;
   if (aviso) aviso.textContent = texto;
 }
@@ -8346,30 +8412,16 @@ function agregarRenglonAgenda() {
   if (cantInput) cantInput.value = '';
   if (inputPrecio) inputPrecio.value = '';
   renderizarBorradorAgenda();
-  if (!guardarPedidoAgenda()) {
-    agendaBorrador.pop();
-    renderizarBorradorAgenda();
-    actualizarAvisoAgenda();
-  }
+  actualizarAvisoAgenda();
 }
 
 function quitarRenglonAgenda(indice) {
   if (indice < 0 || indice >= agendaBorrador.length) return;
   const editId = document.getElementById('agenda-edit-id')?.value || '';
   const legacyId = document.getElementById('agenda-legacy-id')?.value || '';
-  if (agendaBorrador.length === 1 && (editId || legacyId)) {
-    const nombre = document.getElementById('agenda-nombre')?.value.trim() || 'este cliente';
-    if (!confirm('⚠️ Es el último producto del pedido de ' + nombre + '.\n\nSi lo quitás, el pedido se borra.\n\nEsta acción no se puede deshacer.')) return;
-    if (editId) persistirAgenda(editId, null);
-    else if (legacyId && typeof eliminarPedidoRepartoGlobal === 'function') eliminarPedidoRepartoGlobal(legacyId);
-    limpiarFormularioAgenda();
-    refrescarVistasAgenda();
-    return;
-  }
   agendaBorrador.splice(indice, 1);
   renderizarBorradorAgenda();
   actualizarAvisoAgenda();
-  if (editId || legacyId) guardarPedidoAgenda({ silencioso: true });
 }
 
 function editarCantidadBorradorAgenda(indice, valor) {
@@ -8383,9 +8435,8 @@ function editarCantidadBorradorAgenda(indice, valor) {
   }
   it.unidades = cant;
   it.monto = cant * (Number(it.precioUnitario) || 0);
-  const editId = document.getElementById('agenda-edit-id')?.value || '';
-  const legacyId = document.getElementById('agenda-legacy-id')?.value || '';
-  if (editId || legacyId) guardarPedidoAgenda({ silencioso: true });
+  renderizarBorradorAgenda();
+  actualizarAvisoAgenda();
 }
 
 function editarPrecioBorradorAgenda(indice, valor) {
@@ -8395,9 +8446,8 @@ function editarPrecioBorradorAgenda(indice, valor) {
   if (isNaN(precio) || precio < 0) return;
   it.precioUnitario = precio;
   it.monto = (Number(it.unidades) || 0) * precio;
-  const editId = document.getElementById('agenda-edit-id')?.value || '';
-  const legacyId = document.getElementById('agenda-legacy-id')?.value || '';
-  if (editId || legacyId) guardarPedidoAgenda({ silencioso: true });
+  renderizarBorradorAgenda();
+  actualizarAvisoAgenda();
 }
 
 function restaurarCabeceraAgenda(editId) {
@@ -8424,40 +8474,32 @@ function restaurarCabeceraAgenda(editId) {
 }
 
 function guardarCambiosCabeceraAgenda() {
-  const editId = document.getElementById('agenda-edit-id')?.value || '';
-  const legacyId = document.getElementById('agenda-legacy-id')?.value || '';
-  if ((!editId && !legacyId) || !agendaBorrador.length) return;
-  if (guardarPedidoAgenda({ silencioso: true })) return;
-  const error = errorPedidoAgenda(datosCabeceraAgenda(), agendaBorrador);
-  if (editId && dbAgenda && dbAgenda[editId]) restaurarCabeceraAgenda(editId);
-  else if (legacyId) cargarParaEditarAgenda(legacyId);
-  alert(error || 'No se pudo guardar el cambio.');
+  actualizarAvisoAgenda();
 }
 
 function recalcularProduccionBorrador() {
   const entregaInput = document.getElementById('agenda-fecha-entrega');
   const entrega = entregaInput ? entregaInput.value : '';
-  const editId = document.getElementById('agenda-edit-id')?.value || '';
-  const legacyId = document.getElementById('agenda-legacy-id')?.value || '';
   if (!entrega) {
-    if ((editId && dbAgenda && dbAgenda[editId]) || legacyId) {
-      if (editId && dbAgenda && dbAgenda[editId]) restaurarCabeceraAgenda(editId);
-      else cargarParaEditarAgenda(legacyId);
-      alert('Completá la fecha de entrega.');
-    }
+    actualizarAvisoAgenda('Completá la fecha de entrega.');
     return;
   }
   agendaBorrador.forEach(it => {
-    it.fechaProduccion = fechaProduccionAgenda(entrega, it.tipo);
+    const tipo = tipoVigenteItemAgenda(it);
+    it.tipo = tipo;
+    it.fechaProduccion = fechaProduccionAgenda(entrega, tipo);
   });
   renderizarBorradorAgenda();
   actualizarAvisoAgenda();
-  if ((!editId && !legacyId) || !agendaBorrador.length) return;
-  if (guardarPedidoAgenda({ silencioso: true })) return;
-  const error = errorPedidoAgenda(datosCabeceraAgenda(), agendaBorrador);
-  if (editId && dbAgenda && dbAgenda[editId]) restaurarCabeceraAgenda(editId);
-  else if (legacyId) cargarParaEditarAgenda(legacyId);
-  alert(error || 'No se pudo actualizar la fecha de entrega.');
+}
+
+function aceptarPedidoAgenda() {
+  const editId = document.getElementById('agenda-edit-id')?.value || '';
+  const legacyId = document.getElementById('agenda-legacy-id')?.value || '';
+  const ok = guardarPedidoAgenda();
+  if (!ok) return;
+  limpiarFormularioAgenda();
+  alert(editId || legacyId ? 'Modificación aceptada.' : 'Pedido guardado.');
 }
 
 function limpiarFormularioAgenda() {
@@ -8498,14 +8540,17 @@ function guardarPedidoAgenda(opciones) {
     pagado: previo ? !!previo.pagado : false,
     medioPago: previo && previo.medioPago ? previo.medioPago : 'Pendiente',
     retirado: previo ? !!previo.retirado : false,
-    items: agendaBorrador.map(it => ({
-      producto: it.producto,
-      tipo: it.tipo,
-      unidades: Number(it.unidades) || 0,
-      precioUnitario: Number(it.precioUnitario) || 0,
-      monto: (Number(it.unidades) || 0) * (Number(it.precioUnitario) || 0),
-      fechaProduccion: it.fechaProduccion || fechaProduccionAgenda(cab.fechaEntrega, it.tipo)
-    }))
+    items: agendaBorrador.map(it => {
+      const tipo = tipoVigenteItemAgenda(it);
+      return {
+        producto: it.producto,
+        tipo: tipo,
+        unidades: Number(it.unidades) || 0,
+        precioUnitario: Number(it.precioUnitario) || 0,
+        monto: (Number(it.unidades) || 0) * (Number(it.precioUnitario) || 0),
+        fechaProduccion: fechaProduccionAgenda(cab.fechaEntrega, tipo)
+      };
+    })
   };
   persistirAgenda(id, pedido);
   if (cab.legacyId && typeof eliminarPedidoRepartoGlobal === 'function') eliminarPedidoRepartoGlobal(cab.legacyId);
@@ -8544,7 +8589,13 @@ function cargarParaEditarAgenda(id) {
     document.getElementById('agenda-fecha-entrega').value = ped.fechaEntrega || '';
     const sel = document.getElementById('agenda-cliente');
     if (sel) sel.value = ped.clienteId && dbClientes && dbClientes[ped.clienteId] ? ped.clienteId : '';
-    agendaBorrador = ped.items.map(it => Object.assign({}, it));
+    agendaBorrador = itemsAgendaDe(ped).map(it => {
+      const copia = Object.assign({}, it);
+      const tipo = tipoVigenteItemAgenda(copia);
+      copia.tipo = tipo;
+      copia.fechaProduccion = fechaProduccionAgenda(ped.fechaEntrega, tipo);
+      return copia;
+    });
   } else {
     let encontrado = null;
     Object.values(dbRepartos || {}).forEach(nodo => {
@@ -8767,14 +8818,14 @@ function renderizarHistorialAgenda() {
   filas.sort((a, b) => (b.fechaEntrega || '').localeCompare(a.fechaEntrega || '') || (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' }));
   const total = filas.length;
   const limitado = !conFechas && !busca;
-  const visibles = limitado ? filas.slice(0, 5) : filas;
+  const visibles = limitado ? filas.slice(0, 15) : filas;
   const cuenta = document.getElementById('agenda-historial-cuenta');
   if (cuenta) cuenta.textContent = visibles.length ? '(' + visibles.length + ')' : '';
   const aviso = document.getElementById('agenda-historial-aviso');
   if (aviso) {
     if (conFechas) aviso.textContent = total ? (total + ' pedidos entre las fechas elegidas.') : 'No hay pedidos entre esas fechas.';
     else if (busca) aviso.textContent = total ? (total + ' pedidos coinciden con la búsqueda.') : '';
-    else if (total > 5) aviso.textContent = 'Mostrando los últimos 5 de ' + total + '. Elegí desde y hasta para ver más.';
+    else if (total > 15) aviso.textContent = 'Mostrando los últimos 15 de ' + total + '. Elegí desde y hasta para ver más.';
     else aviso.textContent = total ? 'Mostrando los últimos pedidos.' : '';
   }
   if (!visibles.length) {
