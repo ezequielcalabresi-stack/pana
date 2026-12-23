@@ -66,6 +66,7 @@
         <span id="status-conexion" class="text-[10px] bg-yellow-200 text-yellow-900 px-2 py-0.5 rounded-full font-bold shadow-sm whitespace-nowrap">
           🟡 Conectando...
         </span>
+        <span id="label-version-app" class="text-[10px] bg-white text-amber-950 px-2 py-0.5 rounded-full font-bold shadow-sm whitespace-nowrap">Versión 1.19</span>
       </div>
 
       <!-- SELECTOR DE PANADERÍA / SUCURSAL ACTIVA -->
@@ -91,9 +92,17 @@
     </div>
   </header>
 
+  <div id="banner-actualizacion" class="hidden bg-emerald-700 text-white px-3 py-2 shadow">
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p id="texto-actualizacion" class="text-sm font-bold text-center sm:text-left">Hay una mejora nueva disponible.</p>
+      <button type="button" onclick="aplicarActualizacionApp()" class="bg-white text-emerald-800 font-extrabold text-sm px-4 py-2 rounded shadow whitespace-nowrap">Actualizar</button>
+    </div>
+  </div>
+
   <nav class="flex border-b border-gray-300 bg-white sticky top-0 z-10 text-xs md:text-sm font-semibold overflow-x-auto nav-buttons shadow-sm">
     <button onclick="verPestaña('reparto')" id="btn-reparto" class="flex-1 py-3 px-2 text-center tab-active whitespace-nowrap">🚚 Pedidos y Reparto</button>
     <button onclick="verPestaña('hoja-ruta')" id="btn-hoja-ruta" class="flex-1 py-3 px-2 text-center tab-inactive whitespace-nowrap">📋 Hoja de Ruta / Pagos</button>
+    <button onclick="verPestaña('encargues')" id="btn-encargues" class="flex-1 py-3 px-2 text-center tab-inactive whitespace-nowrap">📅 Pedidos 24/48</button>
     <button onclick="verPestaña('cuadra')" id="btn-cuadra" class="flex-1 py-3 px-2 text-center tab-inactive whitespace-nowrap">👨‍🍳 Cuadra</button>
     <button onclick="verPestaña('clientes')" id="btn-clientes" class="flex-1 py-3 px-2 text-center tab-inactive whitespace-nowrap">👥 Clientes / Cta. Cte.</button>
     <button onclick="verPestaña('proveedores')" id="btn-proveedores" class="flex-1 py-3 px-2 text-center tab-inactive whitespace-nowrap">🏭 Proveedores / Facturas</button>
@@ -364,14 +373,26 @@
         <div id="fichas-agenda-despacho" class="mt-3 space-y-2"></div>
       </div>
 
-     <!-- 4. AGENDA DE PEDIDOS ANTICIPADOS -->
+     <!-- 4. PRODUCCIÓN DE ENCARGUES -->
       <div class="bg-blue-50 p-4 rounded-xl shadow border border-blue-300 space-y-3">
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
           <h2 class="text-base font-bold text-blue-950 flex items-center gap-1">📅 4. Encargues y pedidos anticipados</h2>
+          <span class="text-xs bg-blue-200 text-blue-900 px-2 py-1 rounded font-semibold">Solo producción</span>
+        </div>
+        <p class="text-[11px] text-blue-800">Acá se ven solo las cantidades a producir de los pedidos de 24 y 48 horas. La carga, el detalle de cada cliente y el historial están en la solapa Pedidos 24/48.</p>
+        <div id="fichas-agenda-encargues" class="space-y-2"></div>
+      </div>
+
+    </section>
+
+    <!-- PEDIDOS 24/48 HORAS -->
+    <section id="sec-encargues" class="hidden space-y-4">
+      <div class="bg-blue-50 p-4 rounded-xl shadow border border-blue-300 space-y-3">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
+          <h2 class="text-base font-bold text-blue-950 flex items-center gap-1">📅 Pedidos de 24 y 48 horas</h2>
           <span class="text-xs bg-blue-200 text-blue-900 px-2 py-1 rounded font-semibold">Según Catálogo: 24 h o 48 h</span>
         </div>
-        <p class="text-[11px] text-blue-800">El punto 1 suma solo panificados: es un circuito aparte. El despacho y el mostrador salen en el punto 3. Acá salen los pedidos de 24 horas, los de 48 horas y los encargues de panificados, cada uno identificado por su lista. Los de 24 horas salen a cuadra el día de entrega. Los de 48 horas salen el día anterior. En despacho se usa el Precio Mostrador, no el de Re-Venta.</p>
-        <div id="fichas-agenda-encargues" class="space-y-2"></div>
+        <p class="text-[11px] text-blue-800">Cargá acá los encargues. Los de 24 horas salen a cuadra el día de entrega. Los de 48 horas salen el día anterior. El detalle de cada cliente queda en la hoja de ruta si es reparto, o en el listado de despacho si es retiro en el local. En despacho se usa el Precio Mostrador, no el de Re-Venta.</p>
 
         <input type="hidden" id="agenda-edit-id" value="">
         <input type="hidden" id="agenda-legacy-id" value="">
@@ -475,7 +496,7 @@
 
         <div class="mt-4 bg-white p-3 rounded-lg border border-slate-300">
           <h3 class="text-xs font-bold text-slate-800 mb-1">Historial de pedidos <span id="agenda-historial-cuenta" class="font-semibold text-slate-500"></span></h3>
-          <p class="text-[11px] text-slate-600 mb-2">Se muestran los últimos 15 pedidos, con la panadería que los cargó. Para ver otros, elegí desde y hasta o buscá por cliente.</p>
+          <p class="text-[11px] text-slate-600 mb-2">Se muestran los últimos 5 pedidos. Para ver más, elegí desde y hasta o buscá por cliente.</p>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-2">
             <input type="search" id="agenda-historial-busca" oninput="renderizarHistorialAgenda()" placeholder="Buscar cliente, teléfono o producto" class="border p-2 rounded text-xs md:col-span-2">
             <select id="agenda-historial-estado" onchange="renderizarHistorialAgenda()" class="border p-2 rounded text-xs bg-white font-semibold">
@@ -493,7 +514,7 @@
               <label class="text-[11px] font-bold text-slate-700 block">Hasta</label>
               <input type="date" id="agenda-historial-hasta" onchange="renderizarHistorialAgenda()" class="border p-2 rounded text-xs w-full bg-white">
             </div>
-            <button type="button" onclick="limpiarFechasHistorialAgenda()" class="bg-slate-600 hover:bg-slate-700 text-white font-bold px-3 py-2 rounded text-xs">Últimos 15</button>
+            <button type="button" onclick="limpiarFechasHistorialAgenda()" class="bg-slate-600 hover:bg-slate-700 text-white font-bold px-3 py-2 rounded text-xs">Últimos 5</button>
           </div>
           <p id="agenda-historial-aviso" class="text-[11px] text-slate-500 mb-2"></p>
           <div class="overflow-x-auto rounded border">
@@ -1131,6 +1152,7 @@
           <div class="grid grid-cols-2 gap-2 text-xs font-medium text-gray-800">
             <label><input type="checkbox" class="chk-pestana" value="reparto"> 🚚 Pedidos y Reparto</label>
             <label><input type="checkbox" class="chk-pestana" value="hoja-ruta"> 📋 Hoja de Ruta / Pagos</label>
+            <label><input type="checkbox" class="chk-pestana" value="encargues"> 📅 Pedidos 24/48</label>
             <label><input type="checkbox" class="chk-pestana" value="cuadra"> 👨‍🍳 Cuadra</label>
             <label><input type="checkbox" class="chk-pestana" value="clientes"> 👥 Clientes / Cta. Cte.</label>
             <label><input type="checkbox" class="chk-pestana" value="proveedores"> 🏭 Proveedores / Facturas</label>
@@ -1560,7 +1582,7 @@
       rtdb.goOnline();
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('./sw.js').catch(function () {});
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {});
         });
       }
 
@@ -1718,11 +1740,11 @@
 // ✅ Hacemos que nazca directamente con la regla de las 15:00 hs
     let fechaCuadraActiva = obtenerFechaDestinoPorHora();
 
-    const PESTANAS_APP = ['reparto', 'hoja-ruta', 'cuadra', 'clientes', 'proveedores', 'stock', 'caja', 'analisis', 'precios', 'usuarios'];
+    const PESTANAS_APP = ['reparto', 'hoja-ruta', 'encargues', 'cuadra', 'clientes', 'proveedores', 'stock', 'caja', 'analisis', 'precios', 'usuarios'];
     const PERMISOS_ROLES = {
-      admin: { nombre: "Administrador / Dueño", pestanas: ['reparto', 'hoja-ruta', 'cuadra', 'clientes', 'proveedores', 'stock', 'caja', 'analisis', 'precios', 'usuarios'] },
-      mostrador: { nombre: "Encargado Mostrador", pestanas: ['reparto', 'hoja-ruta', 'cuadra', 'clientes', 'proveedores', 'stock', 'caja', 'precios'] },
-      repartidor: { nombre: "Repartidor", pestanas: ['reparto', 'hoja-ruta', 'cuadra', 'clientes'] },
+      admin: { nombre: "Administrador / Dueño", pestanas: ['reparto', 'hoja-ruta', 'encargues', 'cuadra', 'clientes', 'proveedores', 'stock', 'caja', 'analisis', 'precios', 'usuarios'] },
+      mostrador: { nombre: "Encargado Mostrador", pestanas: ['reparto', 'hoja-ruta', 'encargues', 'cuadra', 'clientes', 'proveedores', 'stock', 'caja', 'precios'] },
+      repartidor: { nombre: "Repartidor", pestanas: ['reparto', 'hoja-ruta', 'encargues', 'cuadra', 'clientes'] },
       produccion: { nombre: "Producción / Cuadra", pestanas: ['cuadra', 'stock'] }
     };
 
@@ -3432,10 +3454,13 @@ function renderizarMenuNavegacion() {
       if (!usr) return;
       let permisos = (usr.pestanas || PERMISOS_ROLES[usr.rol]?.pestanas || []).slice();
       if (usr.rol === 'admin' && !permisos.includes('analisis')) permisos.push('analisis');
+      if (usr.rol !== 'produccion' && !permisos.includes('encargues') && (permisos.includes('cuadra') || permisos.includes('hoja-ruta') || permisos.includes('reparto'))) {
+        permisos.push('encargues');
+      }
       const lista = PESTANAS_APP;
 
       if (usr.sucursal === 'espiga' && usr.rol !== 'admin' && !usr.pestanas) {
-        permisos = ['reparto', 'hoja-ruta', 'cuadra', 'caja'];
+        permisos = ['reparto', 'hoja-ruta', 'encargues', 'cuadra', 'caja'];
       }
 
       lista.forEach(p => {
@@ -3484,6 +3509,14 @@ function renderizarMenuNavegacion() {
       if (idPestaña === 'stock') {
         const inputMovStockFecha = document.getElementById('mov-stock-fecha');
         if (inputMovStockFecha && !inputMovStockFecha.value) inputMovStockFecha.value = obtenerFechaHoyLocal();
+      }
+      if (idPestaña === 'encargues') {
+        if (typeof inicializarFechasAgenda === 'function') inicializarFechasAgenda();
+        if (typeof renderizarTablaAgenda === 'function') renderizarTablaAgenda();
+        if (typeof renderizarHistorialAgenda === 'function') renderizarHistorialAgenda();
+      }
+      if (idPestaña === 'cuadra' && typeof renderizarCuadra === 'function') {
+        renderizarCuadra();
       }
     }
 
@@ -4320,7 +4353,6 @@ function guardarNodoProducto(nombre, datos) {
       const cateringHtml = htmlBloqueEncargues24y48(fechaCuadraActiva, cateringLegacy);
 
       const bloqueDespacho = htmlBloqueAgendaDespacho(fechaCuadraActiva);
-      const bloqueEncarguesPan = htmlBloqueAgendaPanificados(fechaCuadraActiva);
 
       const areaImp = document.getElementById('area-impresion');
       areaImp.innerHTML = `
@@ -4364,7 +4396,6 @@ function guardarNodoProducto(nombre, datos) {
 
           <div class="seccion-junta" style="margin-bottom: 24px;">
             <h2 style="font-size: 13px; font-weight: 700; color: #374151; margin: 0 0 10px 0; text-transform: uppercase;">3. Encargues y pedidos anticipados</h2>
-            ${bloqueEncarguesPan}
             ${cateringHtml}
           </div>
         </div>
@@ -8638,6 +8669,7 @@ function cargarParaEditarAgenda(id) {
   document.getElementById('btn-cancelar-edicion-agenda').classList.remove('hidden');
   renderizarBorradorAgenda();
   actualizarAvisoAgenda();
+  if (typeof verPestaña === 'function') verPestaña('encargues');
   const ancla = document.getElementById('agenda-acciones-edicion') || document.getElementById('agenda-modo');
   if (ancla) ancla.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -8824,14 +8856,14 @@ function renderizarHistorialAgenda() {
   filas.sort((a, b) => (b.fechaEntrega || '').localeCompare(a.fechaEntrega || '') || (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' }));
   const total = filas.length;
   const limitado = !conFechas && !busca;
-  const visibles = limitado ? filas.slice(0, 15) : filas;
+  const visibles = limitado ? filas.slice(0, 5) : filas;
   const cuenta = document.getElementById('agenda-historial-cuenta');
   if (cuenta) cuenta.textContent = visibles.length ? '(' + visibles.length + ')' : '';
   const aviso = document.getElementById('agenda-historial-aviso');
   if (aviso) {
     if (conFechas) aviso.textContent = total ? (total + ' pedidos entre las fechas elegidas.') : 'No hay pedidos entre esas fechas.';
     else if (busca) aviso.textContent = total ? (total + ' pedidos coinciden con la búsqueda.') : '';
-    else if (total > 15) aviso.textContent = 'Mostrando los últimos 15 de ' + total + '. Elegí desde y hasta para ver más.';
+    else if (total > 5) aviso.textContent = 'Mostrando los últimos 5 de ' + total + '. Elegí desde y hasta para ver más.';
     else aviso.textContent = total ? 'Mostrando los últimos pedidos.' : '';
   }
   if (!visibles.length) {
@@ -8876,24 +8908,53 @@ function htmlFichaAgenda(grupo) {
   </div>`;
 }
 
+function consolidarProduccionAgenda(fecha, aceptar) {
+  const consolidados = {};
+  gruposAgendaProduccion(fecha, aceptar).forEach(grupo => {
+    (grupo.items || []).forEach(it => {
+      const nombre = it.producto || 'Sin producto';
+      consolidados[nombre] = (consolidados[nombre] || 0) + (Number(it.unidades) || 0);
+    });
+  });
+  return consolidados;
+}
+
+function htmlListaProduccionAgrupada(consolidados) {
+  const lista = Object.entries(consolidados || {}).sort((a, b) => a[0].localeCompare(b[0], 'es'));
+  if (!lista.length) return '';
+  let total = 0;
+  const cards = lista.map(([prodNombre, cantUnidades]) => {
+    total += cantUnidades;
+    return `<div class="p-3 bg-amber-50 rounded-lg border border-amber-200 flex justify-between items-center">
+      <h4 class="text-lg font-bold text-amber-950">${textoHtml(prodNombre)}</h4>
+      <span class="text-2xl font-extrabold text-amber-900">${textoHtml(cantUnidades)}</span>
+    </div>`;
+  }).join('');
+  return `${cards}<div class="p-3 bg-amber-200 rounded-lg border border-amber-400 flex justify-between items-center mt-2">
+    <h4 class="text-lg font-black text-amber-950">TOTAL</h4>
+    <span class="text-2xl font-black text-amber-900">${textoHtml(total)}</span>
+  </div>`;
+}
+
 function renderizarPedidosProduccionAgenda() {
   const desp = document.getElementById('fichas-agenda-despacho');
   const enc = document.getElementById('fichas-agenda-encargues');
   if (desp) {
-    const grupos = gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === 'despacho');
-    desp.innerHTML = grupos.length
-      ? `<h3 class="text-sm font-bold text-purple-900 mb-1">Pedidos de despacho de esta producción</h3>${grupos.map(htmlFichaAgenda).join('')}`
+    const consolidados = consolidarProduccionAgenda(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === 'despacho');
+    const lista = htmlListaProduccionAgrupada(consolidados);
+    desp.innerHTML = lista
+      ? `<h3 class="text-sm font-bold text-purple-900 mb-1">Producción de despacho</h3><div class="grid grid-cols-1 gap-2">${lista}</div>`
       : '';
   }
   if (enc) {
-    const pan = gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === 'panificado');
-    const h24 = gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === '24h');
-    const h48 = gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === '48h');
+    const h24 = consolidarProduccionAgenda(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === '24h');
+    const h48 = consolidarProduccionAgenda(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === '48h');
     const bloques = [];
-    if (pan.length) bloques.push(`<h3 class="text-sm font-bold text-amber-900 mb-1">Encargues de panificados</h3>${pan.map(htmlFichaAgenda).join('')}`);
-    if (h24.length) bloques.push(`<h3 class="text-sm font-bold text-emerald-900 mb-1">Pedidos de 24 horas</h3>${h24.map(htmlFichaAgenda).join('')}`);
-    if (h48.length) bloques.push(`<h3 class="text-sm font-bold text-blue-950 mb-1">Pedidos de 48 horas</h3>${h48.map(htmlFichaAgenda).join('')}`);
-    enc.innerHTML = bloques.join('');
+    const lista24 = htmlListaProduccionAgrupada(h24);
+    const lista48 = htmlListaProduccionAgrupada(h48);
+    if (lista24) bloques.push(`<h3 class="text-sm font-bold text-emerald-900 mb-1">Pedidos de 24 horas</h3><div class="grid grid-cols-1 gap-2">${lista24}</div>`);
+    if (lista48) bloques.push(`<h3 class="text-sm font-bold text-blue-950 mb-1">Pedidos de 48 horas</h3><div class="grid grid-cols-1 gap-2">${lista48}</div>`);
+    enc.innerHTML = bloques.length ? bloques.join('') : '<p class="text-sm text-gray-500 italic">No hay pedidos de 24 ni de 48 horas para esta fecha de producción.</p>';
   }
 }
 
@@ -8945,43 +9006,59 @@ function itemsEncargueDesdeAgenda(fecha, aceptar) {
   return items;
 }
 
+function htmlTablaProduccionAgrupada(consolidados) {
+  const lista = Object.entries(consolidados || {}).sort((a, b) => a[0].localeCompare(b[0], 'es'));
+  if (!lista.length) return '';
+  let total = 0;
+  const filas = lista.map(([prodNombre, cantUnidades]) => {
+    total += cantUnidades;
+    return `<tr>
+      <td style="padding: 10px 14px; font-size: 13px; font-weight: 600; color: #1f2937; text-align: left; border: 1.5px solid #1f2937;">${textoHtml(prodNombre)}</td>
+      <td style="padding: 10px 14px; text-align: center; font-size: 14px; font-weight: 800; color: #78350f; background-color: #fef3c7; width: 140px; border: 1.5px solid #1f2937;">${textoHtml(cantUnidades)}</td>
+    </tr>`;
+  }).join('');
+  return `<table style="width: 100%; border-collapse: collapse; border: 2px solid #111827; margin-bottom: 12px;">
+    <thead>
+      <tr style="background-color: #78350f; color: #ffffff;">
+        <th style="padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; border: 1.5px solid #111827;">Producto</th>
+        <th style="padding: 10px 14px; text-align: center; font-size: 11px; font-weight: 700; text-transform: uppercase; width: 140px; border: 1.5px solid #111827;">Cantidad Total</th>
+      </tr>
+    </thead>
+    <tbody>${filas}
+      <tr style="background-color: #fde68a;">
+        <td style="padding: 10px 14px; font-size: 13px; font-weight: 800; color: #78350f; text-align: left; border: 1.5px solid #1f2937;">TOTAL</td>
+        <td style="padding: 10px 14px; text-align: center; font-size: 15px; font-weight: 900; color: #78350f; width: 140px; border: 1.5px solid #1f2937;">${textoHtml(total)}</td>
+      </tr>
+    </tbody>
+  </table>`;
+}
+
 function htmlBloqueEncargues24y48(fecha, legacyItems) {
-  const de24 = itemsEncargueDesdeAgenda(fecha, it => origenProductoAgenda(it.producto) === '24h');
-  const de48 = itemsEncargueDesdeAgenda(fecha, it => origenProductoAgenda(it.producto) === '48h');
+  const de24 = consolidarProduccionAgenda(fecha, it => origenProductoAgenda(it.producto) === '24h');
+  const de48 = consolidarProduccionAgenda(fecha, it => origenProductoAgenda(it.producto) === '48h');
   (legacyItems || []).forEach(p => {
-    if (!p) return;
-    de48.push({
-      clienteNombre: p.clienteNombre,
-      producto: p.producto,
-      unidades: p.unidades,
-      fechaRetiro: p.fechaRetiro,
-      sucursal: p.sucursal || ''
-    });
+    if (!p || !p.producto) return;
+    de48[p.producto] = (de48[p.producto] || 0) + (Number(p.unidades) || 0);
   });
-  const ordenar = (a, b) => (a.clienteNombre || '').localeCompare(b.clienteNombre || '', 'es');
-  de24.sort(ordenar);
-  de48.sort(ordenar);
-  if (!de24.length && !de48.length) {
+  const hay24 = Object.keys(de24).length > 0;
+  const hay48 = Object.keys(de48).length > 0;
+  if (!hay24 && !hay48) {
     return '<p style="color: #9ca3af; font-style: italic; margin: 0; font-size: 12px;">Sin pedidos de 24 ni de 48 horas para esta fecha.</p>';
   }
   let html = '';
-  if (de24.length) html += '<h3 style="font-size: 12px; font-weight: 700; color: #065f46; margin: 10px 0 6px 0;">Pedidos de 24 horas</h3>' + htmlTablaEncarguesPrint(de24, '#065f46');
-  if (de48.length) html += '<h3 style="font-size: 12px; font-weight: 700; color: #1e3a8a; margin: 10px 0 6px 0;">Pedidos de 48 horas</h3>' + htmlTablaEncarguesPrint(de48, '#1e3a8a');
+  if (hay24) html += '<h3 style="font-size: 12px; font-weight: 700; color: #065f46; margin: 10px 0 6px 0;">Pedidos de 24 horas</h3>' + htmlTablaProduccionAgrupada(de24);
+  if (hay48) html += '<h3 style="font-size: 12px; font-weight: 700; color: #1e3a8a; margin: 10px 0 6px 0;">Pedidos de 48 horas</h3>' + htmlTablaProduccionAgrupada(de48);
   return html;
 }
 
 function htmlBloqueAgendaDespacho(fecha) {
-  return htmlTablaAgendaProduccion(
-    gruposAgendaProduccion(fecha, it => origenProductoAgenda(it.producto) === 'despacho'),
-    ''
-  );
+  const consolidados = consolidarProduccionAgenda(fecha, it => origenProductoAgenda(it.producto) === 'despacho');
+  if (!Object.keys(consolidados).length) return '';
+  return `<h3 style="font-size: 12px; font-weight: 700; color: #6b21a8; margin: 10px 0 6px 0;">Producción de despacho</h3>${htmlTablaProduccionAgrupada(consolidados)}`;
 }
 
 function htmlBloqueAgendaPanificados(fecha) {
-  return htmlTablaAgendaProduccion(
-    gruposAgendaProduccion(fecha, it => origenProductoAgenda(it.producto) === 'panificado'),
-    'Panificados encargados (ya sumados al total)'
-  );
+  return '';
 }
 
 function htmlTablaAgendaProduccion(grupos, titulo) {
@@ -9217,9 +9294,68 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       document.addEventListener("visibilitychange", function() {
         if (document.visibilityState === "hidden") flushCajasEnEdicion();
+        if (document.visibilityState === "visible") buscarActualizacionApp();
       });
       window.addEventListener("pagehide", flushCajasEnEdicion);
+      iniciarControlVersionApp();
     });
+
+    const APP_VERSION = '1.19';
+
+    function mostrarVersionApp() {
+      const label = document.getElementById('label-version-app');
+      if (label) label.textContent = 'Versión ' + APP_VERSION;
+    }
+
+    function mostrarBannerActualizacion(versionNueva) {
+      const banner = document.getElementById('banner-actualizacion');
+      const texto = document.getElementById('texto-actualizacion');
+      if (texto) texto.textContent = 'Hay una mejora nueva disponible (versión ' + versionNueva + ').';
+      if (banner) banner.classList.remove('hidden');
+    }
+
+    function ocultarBannerActualizacion() {
+      const banner = document.getElementById('banner-actualizacion');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    async function buscarActualizacionApp() {
+      try {
+        const resp = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const versionRemota = String((data && data.version) || '').trim();
+        if (versionRemota && versionRemota !== APP_VERSION) mostrarBannerActualizacion(versionRemota);
+        else ocultarBannerActualizacion();
+      } catch (e) {}
+    }
+
+    async function aplicarActualizacionApp() {
+      const boton = document.querySelector('#banner-actualizacion button');
+      if (boton) {
+        boton.disabled = true;
+        boton.textContent = 'Actualizando...';
+      }
+      try {
+        if ('serviceWorker' in navigator) {
+          const registros = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(registros.map(reg => reg.update()));
+        }
+        if (window.caches) {
+          const claves = await caches.keys();
+          await Promise.all(claves.map(clave => caches.delete(clave)));
+        }
+      } catch (e) {}
+      window.location.reload();
+    }
+
+    function iniciarControlVersionApp() {
+      mostrarVersionApp();
+      buscarActualizacionApp();
+      setInterval(buscarActualizacionApp, 60000);
+      window.addEventListener('online', buscarActualizacionApp);
+      window.addEventListener('focus', buscarActualizacionApp);
+    }
   </script>
 </body>
 </html>
