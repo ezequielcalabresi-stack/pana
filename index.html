@@ -66,7 +66,7 @@
         <span id="status-conexion" class="text-[10px] bg-yellow-200 text-yellow-900 px-2 py-0.5 rounded-full font-bold shadow-sm whitespace-nowrap">
           🟡 Conectando...
         </span>
-        <span id="label-version-app" class="text-[10px] bg-white text-amber-950 px-2 py-0.5 rounded-full font-bold shadow-sm whitespace-nowrap">Versión 1.19</span>
+        <span id="label-version-app" class="text-[10px] bg-white text-amber-950 px-2 py-0.5 rounded-full font-bold shadow-sm whitespace-nowrap">Versión 1.20</span>
       </div>
 
       <!-- SELECTOR DE PANADERÍA / SUCURSAL ACTIVA -->
@@ -4289,13 +4289,11 @@ function guardarNodoProducto(nombre, datos) {
 
       let produccionHtml = '';
       const lista = Object.entries(consolidados).sort((a, b) => a[0].localeCompare(b[0]));
-      let totalUnidadesPrint = 0;
 
       if (lista.length === 0) {
         produccionHtml = '<tr><td colspan="2" style="padding: 12px; text-align: center; color: #6b7280; font-style: italic; border: 1.5px solid #1f2937;">Sin pedidos de cuadra cargados.</td></tr>';
       } else {
         lista.forEach(([prodNombre, cantUnidades]) => {
-          totalUnidadesPrint += cantUnidades;
           produccionHtml += `
             <tr>
               <td style="padding: 10px 14px; font-size: 13px; font-weight: 600; color: #1f2937; text-align: left; border: 1.5px solid #1f2937;">${prodNombre}</td>
@@ -4303,13 +4301,6 @@ function guardarNodoProducto(nombre, datos) {
             </tr>
           `;
         });
-        
-        produccionHtml += `
-            <tr style="background-color: #fde68a;">
-              <td style="padding: 10px 14px; font-size: 13px; font-weight: 800; color: #78350f; text-align: left; border: 1.5px solid #1f2937;">TOTAL PRODUCTOS</td>
-              <td style="padding: 10px 14px; text-align: center; font-size: 15px; font-weight: 900; color: #78350f; width: 140px; border: 1.5px solid #1f2937;">${totalUnidadesPrint}</td>
-            </tr>
-          `;
       }
 
       // 2. Pedidos Mostrador (Notas con ordenamiento inteligente por sucursal)
@@ -4710,23 +4701,16 @@ function renderizarCuadra() {
       }
 
       const lista = Object.entries(consolidados).sort((a, b) => a[0].localeCompare(b[0]));
-      let totalUnidadesCuadra = 0;
 
       if (lista.length === 0) {
         contTotales.innerHTML = '<p class="text-sm text-gray-500 italic">No hay pedidos de cuadra cargados para esta fecha.</p>';
       } else {
         lista.forEach(([prodNombre, cantUnidades]) => {
-          totalUnidadesCuadra += cantUnidades;
           const card = document.createElement('div'); 
           card.className = "p-3 bg-amber-50 rounded-lg border border-amber-200 flex justify-between items-center";
           card.innerHTML = `<h4 class="text-lg font-bold text-amber-950">${prodNombre}</h4><span class="text-2xl font-extrabold text-amber-900">${cantUnidades}</span>`;
           contTotales.appendChild(card);
         });
-        
-        const totalCard = document.createElement('div'); 
-        totalCard.className = "p-3 bg-amber-200 rounded-lg border border-amber-400 flex justify-between items-center mt-2";
-        totalCard.innerHTML = `<h4 class="text-lg font-black text-amber-950">TOTAL PRODUCTOS A PRODUCIR</h4><span class="text-2xl font-black text-amber-900">${totalUnidadesCuadra}</span>`;
-        contTotales.appendChild(totalCard);
       }
 
       const listaNotas = document.getElementById('lista-notas-mostrador');
@@ -8922,18 +8906,12 @@ function consolidarProduccionAgenda(fecha, aceptar) {
 function htmlListaProduccionAgrupada(consolidados) {
   const lista = Object.entries(consolidados || {}).sort((a, b) => a[0].localeCompare(b[0], 'es'));
   if (!lista.length) return '';
-  let total = 0;
-  const cards = lista.map(([prodNombre, cantUnidades]) => {
-    total += cantUnidades;
+  return lista.map(([prodNombre, cantUnidades]) => {
     return `<div class="p-3 bg-amber-50 rounded-lg border border-amber-200 flex justify-between items-center">
       <h4 class="text-lg font-bold text-amber-950">${textoHtml(prodNombre)}</h4>
       <span class="text-2xl font-extrabold text-amber-900">${textoHtml(cantUnidades)}</span>
     </div>`;
   }).join('');
-  return `${cards}<div class="p-3 bg-amber-200 rounded-lg border border-amber-400 flex justify-between items-center mt-2">
-    <h4 class="text-lg font-black text-amber-950">TOTAL</h4>
-    <span class="text-2xl font-black text-amber-900">${textoHtml(total)}</span>
-  </div>`;
 }
 
 function renderizarPedidosProduccionAgenda() {
@@ -9009,9 +8987,7 @@ function itemsEncargueDesdeAgenda(fecha, aceptar) {
 function htmlTablaProduccionAgrupada(consolidados) {
   const lista = Object.entries(consolidados || {}).sort((a, b) => a[0].localeCompare(b[0], 'es'));
   if (!lista.length) return '';
-  let total = 0;
   const filas = lista.map(([prodNombre, cantUnidades]) => {
-    total += cantUnidades;
     return `<tr>
       <td style="padding: 10px 14px; font-size: 13px; font-weight: 600; color: #1f2937; text-align: left; border: 1.5px solid #1f2937;">${textoHtml(prodNombre)}</td>
       <td style="padding: 10px 14px; text-align: center; font-size: 14px; font-weight: 800; color: #78350f; background-color: #fef3c7; width: 140px; border: 1.5px solid #1f2937;">${textoHtml(cantUnidades)}</td>
@@ -9024,12 +9000,7 @@ function htmlTablaProduccionAgrupada(consolidados) {
         <th style="padding: 10px 14px; text-align: center; font-size: 11px; font-weight: 700; text-transform: uppercase; width: 140px; border: 1.5px solid #111827;">Cantidad Total</th>
       </tr>
     </thead>
-    <tbody>${filas}
-      <tr style="background-color: #fde68a;">
-        <td style="padding: 10px 14px; font-size: 13px; font-weight: 800; color: #78350f; text-align: left; border: 1.5px solid #1f2937;">TOTAL</td>
-        <td style="padding: 10px 14px; text-align: center; font-size: 15px; font-weight: 900; color: #78350f; width: 140px; border: 1.5px solid #1f2937;">${textoHtml(total)}</td>
-      </tr>
-    </tbody>
+    <tbody>${filas}</tbody>
   </table>`;
 }
 
@@ -9300,7 +9271,7 @@ document.addEventListener("DOMContentLoaded", () => {
       iniciarControlVersionApp();
     });
 
-    const APP_VERSION = '1.19';
+    const APP_VERSION = '1.20';
 
     function mostrarVersionApp() {
       const label = document.getElementById('label-version-app');
