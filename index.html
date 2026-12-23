@@ -66,7 +66,7 @@
         <span id="status-conexion" class="text-[10px] bg-yellow-200 text-yellow-900 px-2 py-0.5 rounded-full font-bold shadow-sm whitespace-nowrap">
           🟡 Conectando...
         </span>
-        <span id="label-version-app" class="text-[10px] bg-white text-amber-950 px-2 py-0.5 rounded-full font-bold shadow-sm whitespace-nowrap">Versión 1.20</span>
+        <span id="label-version-app" class="text-[10px] bg-white text-amber-950 px-2 py-0.5 rounded-full font-bold shadow-sm whitespace-nowrap">Versión 1.21</span>
       </div>
 
       <!-- SELECTOR DE PANADERÍA / SUCURSAL ACTIVA -->
@@ -8921,7 +8921,7 @@ function renderizarPedidosProduccionAgenda() {
     const consolidados = consolidarProduccionAgenda(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === 'despacho');
     const lista = htmlListaProduccionAgrupada(consolidados);
     desp.innerHTML = lista
-      ? `<h3 class="text-sm font-bold text-purple-900 mb-1">Producción de despacho</h3><div class="grid grid-cols-1 gap-2">${lista}</div>`
+      ? `<h3 class="text-sm font-bold text-purple-900 mb-1">Encargues Clientes al Despacho</h3><div class="grid grid-cols-1 gap-2">${lista}</div>`
       : '';
   }
   if (enc) {
@@ -9025,7 +9025,7 @@ function htmlBloqueEncargues24y48(fecha, legacyItems) {
 function htmlBloqueAgendaDespacho(fecha) {
   const consolidados = consolidarProduccionAgenda(fecha, it => origenProductoAgenda(it.producto) === 'despacho');
   if (!Object.keys(consolidados).length) return '';
-  return `<h3 style="font-size: 12px; font-weight: 700; color: #6b21a8; margin: 10px 0 6px 0;">Producción de despacho</h3>${htmlTablaProduccionAgrupada(consolidados)}`;
+  return `<h3 style="font-size: 12px; font-weight: 700; color: #6b21a8; margin: 10px 0 6px 0;">Encargues Clientes al Despacho</h3>${htmlTablaProduccionAgrupada(consolidados)}`;
 }
 
 function htmlBloqueAgendaPanificados(fecha) {
@@ -9271,7 +9271,7 @@ document.addEventListener("DOMContentLoaded", () => {
       iniciarControlVersionApp();
     });
 
-    const APP_VERSION = '1.20';
+    const APP_VERSION = '1.21';
 
     function mostrarVersionApp() {
       const label = document.getElementById('label-version-app');
