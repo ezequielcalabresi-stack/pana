@@ -66,7 +66,7 @@
         <span id="status-conexion" class="text-[10px] bg-yellow-200 text-yellow-900 px-2 py-0.5 rounded-full font-bold shadow-sm whitespace-nowrap">
           🟡 Conectando...
         </span>
-        <span id="label-version-app" class="text-[10px] bg-white text-amber-950 px-2 py-0.5 rounded-full font-bold shadow-sm whitespace-nowrap">Versión 1.22</span>
+        <span id="label-version-app" class="text-[10px] bg-white text-amber-950 px-2 py-0.5 rounded-full font-bold shadow-sm whitespace-nowrap">Versión 1.24</span>
       </div>
 
       <!-- SELECTOR DE PANADERÍA / SUCURSAL ACTIVA -->
@@ -379,7 +379,7 @@
           <h2 class="text-base font-bold text-blue-950 flex items-center gap-1">📅 4. Encargues y pedidos anticipados</h2>
           <span class="text-xs bg-blue-200 text-blue-900 px-2 py-1 rounded font-semibold">Solo producción</span>
         </div>
-        <p class="text-[11px] text-blue-800">Acá se ven solo las cantidades a producir de los pedidos de 24 y 48 horas. La carga, el detalle de cada cliente y el historial están en la solapa Pedidos 24/48.</p>
+        <p class="text-[11px] text-blue-800">Acá se ven solo las cantidades a producir. Todo lo del despacho entra como pedido de 24 horas, salvo lo marcado con la regla de 48 horas, como el pan y las figazzas. Pionono por kilo y pionono salado se suman juntos. La carga, el detalle de cada cliente y el historial están en la solapa Pedidos 24/48.</p>
         <div id="fichas-agenda-encargues" class="space-y-2"></div>
       </div>
 
@@ -392,7 +392,7 @@
           <h2 class="text-base font-bold text-blue-950 flex items-center gap-1">📅 Pedidos de 24 y 48 horas</h2>
           <span class="text-xs bg-blue-200 text-blue-900 px-2 py-1 rounded font-semibold">Según Catálogo: 24 h o 48 h</span>
         </div>
-        <p class="text-[11px] text-blue-800">Cargá acá los encargues. Los de 24 horas salen a cuadra el día de entrega. Los de 48 horas salen el día anterior. El detalle de cada cliente queda en la hoja de ruta si es reparto, o en el listado de despacho si es retiro en el local. En despacho se usa el Precio Mostrador, no el de Re-Venta.</p>
+        <p class="text-[11px] text-blue-800">Cargá acá los encargues. Los de 24 horas entran a la lista la tarde anterior, se producen a las 3 AM del día de entrega y salen ese mismo día. Los de 48 horas se cargan con al menos 2 días, entran a la lista dos tardes antes de la entrega, se producen a las 7 AM del día anterior y salen a las 48 horas. La lista de cuadra se imprime cerca de las 21. Cuando el pedido sale a despacho o reparto, deja de estar pendiente. En despacho se usa el Precio Mostrador, no el de Re-Venta.</p>
 
         <input type="hidden" id="agenda-edit-id" value="">
         <input type="hidden" id="agenda-legacy-id" value="">
@@ -477,7 +477,7 @@
 
         <div class="mt-3">
           <h3 class="text-xs font-bold text-blue-900 mb-1">Pedidos pendientes</h3>
-          <p class="text-[11px] text-blue-800 mb-1">Siguen a la vista hasta el día de entrega, ordenados por el día en que salen a cuadra. Ese día queda marcado en amarillo.</p>
+          <p class="text-[11px] text-blue-800 mb-1">Siguen a la vista hasta que salen a despacho o reparto, ordenados por el día de cuadra. Se marca en amarillo cuando el pedido ya está en la lista o en producción. La lista se imprime cerca de las 21 del día anterior a la cuadra.</p>
           <div class="overflow-x-auto bg-white rounded border shadow-sm">
             <table class="w-full text-left text-xs">
               <thead>
@@ -485,7 +485,7 @@
                   <th class="p-2">Cliente / Teléfono</th>
                   <th class="p-2">Pedido</th>
                   <th class="p-2 text-center">Entrega</th>
-                  <th class="p-2 text-center">Producción</th>
+                  <th class="p-2 text-center">Lista / Cuadra</th>
                   <th class="p-2 text-center">Acciones</th>
                 </tr>
               </thead>
@@ -890,7 +890,7 @@
       <div class="bg-sky-50 p-4 rounded-xl shadow border border-sky-300 space-y-4">
         <div>
           <h2 class="text-base font-bold text-sky-950">⏱️ Pedidos de 48 horas</h2>
-          <p class="text-[11px] text-sky-900 mt-1">Lista aparte de los panificados. Lo que cargás acá se identifica como pedido de 48 horas: hace falta al menos 2 días entre la carga y la entrega, y sale a cuadra el día anterior a la entrega.</p>
+          <p class="text-[11px] text-sky-900 mt-1">Lista aparte de los panificados. Lo que cargás acá se identifica como pedido de 48 horas: hace falta al menos 2 días entre la carga y la entrega. Entra a la lista dos tardes antes de la entrega, se produce a las 7 AM del día anterior y sale a despacho o reparto a las 48 horas.</p>
         </div>
 
         <div class="bg-white p-3 rounded-lg border border-sky-200 space-y-2 solo-admin">
@@ -4343,15 +4343,14 @@ function guardarNodoProducto(nombre, datos) {
         notasHtml += `<li style="margin-bottom: 6px; font-size: 12px; color: #374151; font-weight: 500;">${textoLimpio}${badgeSucursalPrint}</li>`;
       });
 
-      const hayDespachoAgenda = gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === 'despacho').length > 0;
-      if (notasArr.length === 0 && !hayDespachoAgenda) {
+      if (notasArr.length === 0) {
         notasHtml = '<p style="color: #9ca3af; font-style: italic; margin: 0; font-size: 12px;">Sin notas ni pedidos especiales registrados.</p>';
       }
 
       const cateringLegacy = pedidosHoy.filter(p => p && p.origen === 'catering-mostrador');
       const cateringHtml = htmlBloqueEncargues24y48(fechaCuadraActiva, cateringLegacy);
 
-      const bloqueDespacho = htmlBloqueAgendaDespacho(fechaCuadraActiva);
+      const bloqueDespacho = '';
 
       const areaImp = document.getElementById('area-impresion');
       areaImp.innerHTML = `
@@ -4764,8 +4763,7 @@ function renderizarCuadra() {
           listaNotas.appendChild(li);
         });
 
-        const hayDespachoAgenda = gruposAgendaProduccion(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === 'despacho').length > 0;
-        if (notasArr.length === 0 && !hayDespachoAgenda) {
+        if (notasArr.length === 0) {
           listaNotas.innerHTML = '<li class="text-sm text-gray-400 italic list-none">Sin pedidos especiales registrados para esta fecha.</li>';
         }
       }
@@ -7959,9 +7957,101 @@ function diasDeAnticipacion(desde, hasta) {
 }
 
 function fechaProduccionAgenda(fechaEntrega, tipo) {
-  // 24 horas, panificados y despacho: salen a cuadra el día de entrega (de un día para el otro).
-  // 48 horas: salen a cuadra el día anterior, para que entren en la hoja que se imprime a la tarde.
+  // Fecha de cuadra: el día en que los panaderos hacen el producto.
+  // 24 horas, panificados y despacho: cuadra el día de entrega, a las 3 AM. La lista se imprime la tarde anterior.
+  // 48 horas: cuadra el día anterior a la entrega, a las 7 AM. La lista se imprime dos tardes antes de la entrega.
   return sumarDiasISO(fechaEntrega, tipo === '48h' ? -1 : 0);
+}
+
+function ahoraCicloAgenda() {
+  const ahora = new Date();
+  return {
+    hoy: (typeof obtenerFechaHoyLocal === 'function') ? obtenerFechaHoyLocal() : '',
+    hora: ahora.getHours()
+  };
+}
+
+function fechaListaAgenda(fechaProduccion) {
+  if (!fechaProduccion) return '';
+  return sumarDiasISO(fechaProduccion, -1);
+}
+
+function pedidoAgendaYaSalio(fechaEntrega, hoy, hora) {
+  if (!fechaEntrega || !hoy) return false;
+  if (fechaEntrega < hoy) return true;
+  if (fechaEntrega > hoy) return false;
+  return hora >= 8;
+}
+
+function estadoItemCicloAgenda(it, hoy, hora) {
+  const prod = (it && it.fechaProduccion) || '';
+  const tipo = (typeof tipoVigenteItemAgenda === 'function') ? tipoVigenteItemAgenda(it) : ((it && it.tipo) || '');
+  const inicio = tipo === '48h' ? 7 : 3;
+  const lista = fechaListaAgenda(prod);
+  if (!prod || !hoy || !lista) return 'espera';
+  if (hoy < lista || (hoy === lista && hora < 15)) return 'espera';
+  if (hoy < prod || (hoy === prod && hora < inicio)) return 'lista';
+  if (hoy === prod) {
+    if (tipo === '48h' && hora >= 12) return 'producido';
+    return 'produccion';
+  }
+  return 'producido';
+}
+
+function estadoFilaAgenda(fila, hoy, hora) {
+  const modalidad = fila && fila.modalidad;
+  if (pedidoAgendaYaSalio(fila && fila.fechaEntrega, hoy, hora)) {
+    return {
+      clave: 'salio',
+      texto: modalidad === 'reparto' ? 'Salió a reparto' : 'Salió a despacho',
+      activo: false
+    };
+  }
+  const items = (fila && fila.items && fila.items.length)
+    ? fila.items
+    : ((fila && fila.fechasProd) || []).map(fecha => ({ fechaProduccion: fecha, tipo: '48h' }));
+  const estados = items.map(it => estadoItemCicloAgenda(it, hoy, hora));
+  if (fila && fila.fechaEntrega === hoy) {
+    if (estados.indexOf('produccion') !== -1) return { clave: 'produccion', texto: 'En producción', activo: true };
+    if (estados.indexOf('lista') !== -1) return { clave: 'lista', texto: 'En la lista de producción', activo: true };
+    return {
+      clave: 'sale',
+      texto: modalidad === 'reparto' ? 'Sale hoy a reparto' : 'Sale hoy a despacho',
+      activo: true
+    };
+  }
+  if (estados.length && estados.every(estado => estado === 'espera')) {
+    return { clave: 'espera', texto: 'Aún no entra', activo: false };
+  }
+  if (estados.indexOf('produccion') !== -1) return { clave: 'produccion', texto: 'En producción', activo: true };
+  if (estados.indexOf('lista') !== -1) return { clave: 'lista', texto: 'En la lista de producción', activo: true };
+  if (estados.indexOf('espera') !== -1) return { clave: 'parcial', texto: 'Parte aún no entra', activo: false };
+  return {
+    clave: 'producido',
+    texto: 'Producido, sale el ' + formatearFechaCorta(fila && fila.fechaEntrega),
+    activo: false
+  };
+}
+
+function htmlFechasCicloAgenda(fila) {
+  const items = (fila && fila.items && fila.items.length)
+    ? fila.items
+    : ((fila && fila.fechasProd) || []).map(fecha => ({ fechaProduccion: fecha }));
+  const vistos = {};
+  const lineas = [];
+  items.forEach(it => {
+    const prod = (it && it.fechaProduccion) || '';
+    if (!prod || vistos[prod]) return;
+    vistos[prod] = true;
+    const lista = fechaListaAgenda(prod);
+    lineas.push(
+      '<div class="leading-tight">'
+      + '<div class="font-black">Cuadra ' + textoHtml(formatearFechaProduccion(prod)) + '</div>'
+      + '<div class="text-[10px] font-semibold text-amber-900">Lista ' + textoHtml(formatearFechaProduccion(lista)) + '</div>'
+      + '</div>'
+    );
+  });
+  return lineas.join('') || '-';
 }
 
 function normalizarNombreAgenda(nombre) {
@@ -7975,7 +8065,7 @@ function normalizarNombreAgenda(nombre) {
 
 function esExcepcion48Despacho(nombre) {
   const n = normalizarNombreAgenda(nombre);
-  const frases = ['pan de salvado', 'pan integral', 'galletita', 'cremona', 'chicharron', 'factura'];
+  const frases = ['pan de salvado', 'pan integral', 'galletita', 'cremona', 'chicharron', 'factura', 'figazza'];
   if (frases.some(frase => n.indexOf(frase) !== -1)) return true;
   const sinMedida = n.replace(/\b(kg|kgs|kilo|kilos|docena|docenas|unid|unidades|unidad|bolsa)\b/g, '').replace(/\s+/g, ' ').trim();
   return sinMedida === 'pan';
@@ -7990,20 +8080,28 @@ function catalogoAgenda(nombre) {
   if (en24) return { tipo: '24h', origen: '24h', datos: dbPedidos24[nombre] };
   if (enDesp && esExcepcion48Despacho(nombre)) return { tipo: '48h', origen: 'despacho', datos: dbProductos[nombre] };
   if (enPan) return { tipo: 'panificado', origen: 'panificado', datos: dbPanificados[nombre] };
-  if (enDesp) return { tipo: 'panificado', origen: 'despacho', datos: dbProductos[nombre] };
+  if (enDesp) return { tipo: '24h', origen: 'despacho', datos: dbProductos[nombre] };
   return null;
+}
+
+function reglaProduccionAgenda(it) {
+  const tipo = tipoVigenteItemAgenda(it);
+  if (tipo === '48h') return '48h';
+  if (tipo === 'panificado' || origenProductoAgenda(it && it.producto) === 'panificado') return 'panificado';
+  return '24h';
+}
+
+function nombreProduccionAgenda(nombre) {
+  const n = normalizarNombreAgenda(nombre);
+  if (n.indexOf('pionono') !== -1) return 'Pionono (kgs)';
+  return nombre || 'Sin producto';
 }
 
 function etiquetaItemAgenda(it) {
   if (!it) return '';
-  if (it.tipo === '48h') return '48 horas';
-  if (it.tipo === '24h') return '24 horas';
-  const origen = origenProductoAgenda(it.producto);
-  if (origen === 'panificado') return 'Panificado';
-  if (origen === 'despacho') return 'Despacho';
-  if (origen === '48h') return '48 horas';
-  if (origen === '24h') return '24 horas';
-  if (it.tipo === 'panificado') return 'Panificado';
+  const tipo = tipoVigenteItemAgenda(it);
+  if (tipo === '48h') return '48 horas';
+  if (tipo === 'panificado') return 'Panificado';
   return '24 horas';
 }
 
@@ -8384,7 +8482,7 @@ function actualizarAvisoAgenda(mensaje) {
   }
   if (!agendaBorrador.length) {
     if (label) label.textContent = mensaje || (activo ? 'Modificá el pedido y tocá Aceptar modificación.' : 'Completá el cliente, agregá un renglón y tocá Guardar pedido.');
-    if (aviso) aviso.textContent = 'Pedidos de 24 horas: salen a cuadra el día de entrega. Pedidos de 48 horas: salen el día anterior, con al menos 2 días entre la carga y la entrega. Los panificados siguen su circuito aparte.';
+    if (aviso) aviso.textContent = '24 horas: lista la tarde anterior, cuadra a las 3 AM del día de entrega. 48 horas: lista dos tardes antes de la entrega, cuadra a las 7 AM del día anterior y salen a las 48 horas. Los panificados siguen su circuito aparte.';
     return;
   }
   const texto = agendaBorrador.map(it => `${it.producto}: ${formatearFechaProduccion(it.fechaProduccion)}`).join(' · ');
@@ -8724,11 +8822,12 @@ function htmlModoAgenda(fila) {
 }
 
 function construirFilasAgenda() {
-  const hoy = (typeof obtenerFechaHoyLocal === 'function') ? obtenerFechaHoyLocal() : '';
+  const ciclo = ahoraCicloAgenda();
   const filas = [];
   pedidosAgendaLista().forEach(ped => {
-    const fechasProd = (ped.items || []).map(it => it.fechaProduccion).filter(Boolean);
-    const sigue = !hoy || (ped.fechaEntrega && ped.fechaEntrega >= hoy) || fechasProd.some(fecha => fecha >= hoy);
+    const items = ped.items || [];
+    const fechasProd = items.map(it => it.fechaProduccion).filter(Boolean);
+    const sigue = !pedidoAgendaYaSalio(ped.fechaEntrega, ciclo.hoy, ciclo.hora);
     filas.push({
       origen: 'agenda',
       id: ped.id,
@@ -8739,9 +8838,10 @@ function construirFilasAgenda() {
       sucursal: ped.sucursal === 'espiga' ? 'espiga' : 'alem',
       fechaCarga: ped.fechaCarga || '',
       fechaEntrega: ped.fechaEntrega,
+      items: items,
       fechasProd: fechasProd,
       primera: fechasProd.slice().sort()[0] || '',
-      detalle: (ped.items || []).map(it => `${it.producto} (${etiquetaItemAgenda(it)}) x${it.unidades} · $${(Number(it.monto) || 0).toLocaleString('es-AR')}`).join(' · '),
+      detalle: items.map(it => `${it.producto} (${etiquetaItemAgenda(it)}) x${it.unidades} · $${(Number(it.monto) || 0).toLocaleString('es-AR')}`).join(' · '),
       legacy: false,
       pagado: !!ped.pagado,
       retirado: !!ped.retirado,
@@ -8762,13 +8862,14 @@ function construirFilasAgenda() {
       sucursal: 'alem',
       fechaCarga: p.fechaCarga || '',
       fechaEntrega: fechaRetiro,
+      items: [{ producto: p.producto, fechaProduccion: fechaProduccion, tipo: '48h', unidades: p.unidades }],
       fechasProd: [fechaProduccion],
       primera: fechaProduccion,
       detalle: `${p.producto || '-'} x${p.unidades}`,
       legacy: true,
       pagado: false,
       retirado: false,
-      sigue: !hoy || (fechaRetiro && fechaRetiro >= hoy) || (fechaProduccion && fechaProduccion >= hoy)
+      sigue: !pedidoAgendaYaSalio(fechaRetiro, ciclo.hoy, ciclo.hora)
     });
   });
   return filas;
@@ -8777,8 +8878,7 @@ function construirFilasAgenda() {
 function renderizarTablaAgenda() {
   const tbody = document.getElementById('tabla-agenda');
   if (!tbody) return;
-  const hoy = (typeof obtenerFechaHoyLocal === 'function') ? obtenerFechaHoyLocal() : '';
-  const fechaVista = (typeof fechaCuadraActiva !== 'undefined' && fechaCuadraActiva) ? fechaCuadraActiva : hoy;
+  const ciclo = ahoraCicloAgenda();
   const filas = construirFilasAgenda().filter(fila => fila.sigue);
   filas.sort((a, b) => (a.primera || '').localeCompare(b.primera || '') || (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' }));
 
@@ -8788,19 +8888,19 @@ function renderizarTablaAgenda() {
   }
 
   tbody.innerHTML = filas.map(fila => {
-    const saleHoy = fila.fechasProd.indexOf(fechaVista) !== -1;
-    const marca = saleHoy ? 'Sale a producción' : 'Aún no entra';
-    const colorMarca = saleHoy ? 'bg-amber-600 text-white' : 'bg-sky-700 text-white';
+    const estado = estadoFilaAgenda(fila, ciclo.hoy, ciclo.hora);
+    const colorMarca = estado.clave === 'produccion' || estado.clave === 'lista' || estado.clave === 'sale'
+      ? 'bg-amber-600 text-white'
+      : (estado.clave === 'producido' ? 'bg-emerald-700 text-white' : 'bg-sky-700 text-white');
     const contacto = [fila.telefono, fila.observaciones].filter(Boolean).join(' · ');
-    const fechas = fila.fechasProd.filter(Boolean).map(formatearFechaProduccion).join('<br>');
     return `
-      <tr class="border-b ${saleHoy ? 'bg-amber-50' : 'bg-white'}">
+      <tr class="border-b ${estado.activo ? 'bg-amber-50' : 'bg-white'}">
         <td class="p-2 font-medium text-gray-800">${textoHtml(fila.nombre)}<div class="text-[10px] text-gray-500 font-normal">${textoHtml(contacto)}</div><div class="mt-1">${htmlModoAgenda(fila)}</div></td>
         <td class="p-2">${textoHtml(fila.detalle)}</td>
         <td class="p-2 text-center">${textoHtml(formatearFechaCorta(fila.fechaEntrega))}</td>
         <td class="p-2 text-center">
-          <div class="inline-block rounded px-2 py-1 bg-amber-300 text-amber-950 font-black leading-tight">${fechas || '-'}</div>
-          <div class="mt-1"><span class="inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${colorMarca}">${marca}</span></div>
+          <div class="inline-block rounded px-2 py-1 bg-amber-300 text-amber-950 leading-tight">${htmlFechasCicloAgenda(fila)}</div>
+          <div class="mt-1"><span class="inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${colorMarca}">${textoHtml(estado.texto)}</span></div>
         </td>
         <td class="p-2 text-center whitespace-nowrap">${htmlAccionesAgenda(fila.id)}</td>
       </tr>`;
@@ -8910,7 +9010,7 @@ function consolidarProduccionAgenda(fecha, aceptar) {
   const consolidados = {};
   gruposAgendaProduccion(fecha, aceptar).forEach(grupo => {
     (grupo.items || []).forEach(it => {
-      const nombre = it.producto || 'Sin producto';
+      const nombre = nombreProduccionAgenda(it.producto);
       consolidados[nombre] = (consolidados[nombre] || 0) + (Number(it.unidades) || 0);
     });
   });
@@ -8931,16 +9031,10 @@ function htmlListaProduccionAgrupada(consolidados) {
 function renderizarPedidosProduccionAgenda() {
   const desp = document.getElementById('fichas-agenda-despacho');
   const enc = document.getElementById('fichas-agenda-encargues');
-  if (desp) {
-    const consolidados = consolidarProduccionAgenda(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === 'despacho');
-    const lista = htmlListaProduccionAgrupada(consolidados);
-    desp.innerHTML = lista
-      ? `<h3 class="text-sm font-bold text-purple-900 mb-1">Encargues Clientes al Despacho</h3><div class="grid grid-cols-1 gap-2">${lista}</div>`
-      : '';
-  }
+  if (desp) desp.innerHTML = '';
   if (enc) {
-    const h24 = consolidarProduccionAgenda(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === '24h');
-    const h48 = consolidarProduccionAgenda(fechaCuadraActiva, it => origenProductoAgenda(it.producto) === '48h');
+    const h24 = consolidarProduccionAgenda(fechaCuadraActiva, it => reglaProduccionAgenda(it) === '24h');
+    const h48 = consolidarProduccionAgenda(fechaCuadraActiva, it => reglaProduccionAgenda(it) === '48h');
     const bloques = [];
     const lista24 = htmlListaProduccionAgrupada(h24);
     const lista48 = htmlListaProduccionAgrupada(h48);
@@ -9019,11 +9113,12 @@ function htmlTablaProduccionAgrupada(consolidados) {
 }
 
 function htmlBloqueEncargues24y48(fecha, legacyItems) {
-  const de24 = consolidarProduccionAgenda(fecha, it => origenProductoAgenda(it.producto) === '24h');
-  const de48 = consolidarProduccionAgenda(fecha, it => origenProductoAgenda(it.producto) === '48h');
+  const de24 = consolidarProduccionAgenda(fecha, it => reglaProduccionAgenda(it) === '24h');
+  const de48 = consolidarProduccionAgenda(fecha, it => reglaProduccionAgenda(it) === '48h');
   (legacyItems || []).forEach(p => {
     if (!p || !p.producto) return;
-    de48[p.producto] = (de48[p.producto] || 0) + (Number(p.unidades) || 0);
+    const nombre = nombreProduccionAgenda(p.producto);
+    de48[nombre] = (de48[nombre] || 0) + (Number(p.unidades) || 0);
   });
   const hay24 = Object.keys(de24).length > 0;
   const hay48 = Object.keys(de48).length > 0;
@@ -9037,9 +9132,7 @@ function htmlBloqueEncargues24y48(fecha, legacyItems) {
 }
 
 function htmlBloqueAgendaDespacho(fecha) {
-  const consolidados = consolidarProduccionAgenda(fecha, it => origenProductoAgenda(it.producto) === 'despacho');
-  if (!Object.keys(consolidados).length) return '';
-  return `<h3 style="font-size: 12px; font-weight: 700; color: #6b21a8; margin: 10px 0 6px 0;">Encargues Clientes al Despacho</h3>${htmlTablaProduccionAgrupada(consolidados)}`;
+  return '';
 }
 
 function htmlBloqueAgendaPanificados(fecha) {
@@ -9285,7 +9378,7 @@ document.addEventListener("DOMContentLoaded", () => {
       iniciarControlVersionApp();
     });
 
-    const APP_VERSION = '1.22';
+    const APP_VERSION = '1.24';
 
     function mostrarVersionApp() {
       const label = document.getElementById('label-version-app');
