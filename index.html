@@ -66,7 +66,7 @@
         <span id="status-conexion" class="text-[10px] bg-yellow-200 text-yellow-900 px-2 py-0.5 rounded-full font-bold shadow-sm whitespace-nowrap">
           🟡 Conectando...
         </span>
-        <span id="label-version-app" class="text-[10px] bg-white text-amber-950 px-2 py-0.5 rounded-full font-bold shadow-sm whitespace-nowrap">Versión 1.24</span>
+        <span id="label-version-app" class="text-[10px] bg-white text-amber-950 px-2 py-0.5 rounded-full font-bold shadow-sm whitespace-nowrap">Versión 1.25</span>
       </div>
 
       <!-- SELECTOR DE PANADERÍA / SUCURSAL ACTIVA -->
@@ -379,7 +379,7 @@
           <h2 class="text-base font-bold text-blue-950 flex items-center gap-1">📅 4. Encargues y pedidos anticipados</h2>
           <span class="text-xs bg-blue-200 text-blue-900 px-2 py-1 rounded font-semibold">Solo producción</span>
         </div>
-        <p class="text-[11px] text-blue-800">Acá se ven solo las cantidades a producir. Todo lo del despacho entra como pedido de 24 horas, salvo lo marcado con la regla de 48 horas, como el pan y las figazzas. Pionono por kilo y pionono salado se suman juntos. La carga, el detalle de cada cliente y el historial están en la solapa Pedidos 24/48.</p>
+        <p class="text-[11px] text-blue-800">Acá se ven solo las cantidades a producir de los pedidos de 48 horas. Los de 24 horas salen juntos en Encargues Clientes al Despacho. La carga, el detalle de cada cliente y el historial están en la solapa Pedidos 24/48.</p>
         <div id="fichas-agenda-encargues" class="space-y-2"></div>
       </div>
 
@@ -4343,14 +4343,15 @@ function guardarNodoProducto(nombre, datos) {
         notasHtml += `<li style="margin-bottom: 6px; font-size: 12px; color: #374151; font-weight: 500;">${textoLimpio}${badgeSucursalPrint}</li>`;
       });
 
-      if (notasArr.length === 0) {
+      const hayDespachoAgenda = Object.keys(consolidarProduccionAgenda(fechaCuadraActiva, it => reglaProduccionAgenda(it) === '24h')).length > 0;
+      if (notasArr.length === 0 && !hayDespachoAgenda) {
         notasHtml = '<p style="color: #9ca3af; font-style: italic; margin: 0; font-size: 12px;">Sin notas ni pedidos especiales registrados.</p>';
       }
 
       const cateringLegacy = pedidosHoy.filter(p => p && p.origen === 'catering-mostrador');
       const cateringHtml = htmlBloqueEncargues24y48(fechaCuadraActiva, cateringLegacy);
 
-      const bloqueDespacho = '';
+      const bloqueDespacho = htmlBloqueAgendaDespacho(fechaCuadraActiva);
 
       const areaImp = document.getElementById('area-impresion');
       areaImp.innerHTML = `
@@ -4393,7 +4394,7 @@ function guardarNodoProducto(nombre, datos) {
           </div>
 
           <div class="seccion-junta" style="margin-bottom: 24px;">
-            <h2 style="font-size: 13px; font-weight: 700; color: #374151; margin: 0 0 10px 0; text-transform: uppercase;">3. Encargues y pedidos anticipados</h2>
+            <h2 style="font-size: 13px; font-weight: 700; color: #374151; margin: 0 0 10px 0; text-transform: uppercase;">3. Pedidos de 48 horas</h2>
             ${cateringHtml}
           </div>
         </div>
@@ -4763,7 +4764,8 @@ function renderizarCuadra() {
           listaNotas.appendChild(li);
         });
 
-        if (notasArr.length === 0) {
+        const hayDespachoAgenda = Object.keys(consolidarProduccionAgenda(fechaCuadraActiva, it => reglaProduccionAgenda(it) === '24h')).length > 0;
+        if (notasArr.length === 0 && !hayDespachoAgenda) {
           listaNotas.innerHTML = '<li class="text-sm text-gray-400 italic list-none">Sin pedidos especiales registrados para esta fecha.</li>';
         }
       }
@@ -9031,16 +9033,19 @@ function htmlListaProduccionAgrupada(consolidados) {
 function renderizarPedidosProduccionAgenda() {
   const desp = document.getElementById('fichas-agenda-despacho');
   const enc = document.getElementById('fichas-agenda-encargues');
-  if (desp) desp.innerHTML = '';
-  if (enc) {
+  if (desp) {
     const h24 = consolidarProduccionAgenda(fechaCuadraActiva, it => reglaProduccionAgenda(it) === '24h');
-    const h48 = consolidarProduccionAgenda(fechaCuadraActiva, it => reglaProduccionAgenda(it) === '48h');
-    const bloques = [];
     const lista24 = htmlListaProduccionAgrupada(h24);
+    desp.innerHTML = lista24
+      ? `<h3 class="text-sm font-bold text-purple-900 mb-1">Encargues Clientes al Despacho</h3><div class="grid grid-cols-1 gap-2">${lista24}</div>`
+      : '';
+  }
+  if (enc) {
+    const h48 = consolidarProduccionAgenda(fechaCuadraActiva, it => reglaProduccionAgenda(it) === '48h');
     const lista48 = htmlListaProduccionAgrupada(h48);
-    if (lista24) bloques.push(`<h3 class="text-sm font-bold text-emerald-900 mb-1">Pedidos de 24 horas</h3><div class="grid grid-cols-1 gap-2">${lista24}</div>`);
-    if (lista48) bloques.push(`<h3 class="text-sm font-bold text-blue-950 mb-1">Pedidos de 48 horas</h3><div class="grid grid-cols-1 gap-2">${lista48}</div>`);
-    enc.innerHTML = bloques.length ? bloques.join('') : '<p class="text-sm text-gray-500 italic">No hay pedidos de 24 ni de 48 horas para esta fecha de producción.</p>';
+    enc.innerHTML = lista48
+      ? `<h3 class="text-sm font-bold text-blue-950 mb-1">Pedidos de 48 horas</h3><div class="grid grid-cols-1 gap-2">${lista48}</div>`
+      : '<p class="text-sm text-gray-500 italic">No hay pedidos de 48 horas para esta fecha de producción.</p>';
   }
 }
 
@@ -9113,26 +9118,22 @@ function htmlTablaProduccionAgrupada(consolidados) {
 }
 
 function htmlBloqueEncargues24y48(fecha, legacyItems) {
-  const de24 = consolidarProduccionAgenda(fecha, it => reglaProduccionAgenda(it) === '24h');
   const de48 = consolidarProduccionAgenda(fecha, it => reglaProduccionAgenda(it) === '48h');
   (legacyItems || []).forEach(p => {
     if (!p || !p.producto) return;
     const nombre = nombreProduccionAgenda(p.producto);
     de48[nombre] = (de48[nombre] || 0) + (Number(p.unidades) || 0);
   });
-  const hay24 = Object.keys(de24).length > 0;
-  const hay48 = Object.keys(de48).length > 0;
-  if (!hay24 && !hay48) {
-    return '<p style="color: #9ca3af; font-style: italic; margin: 0; font-size: 12px;">Sin pedidos de 24 ni de 48 horas para esta fecha.</p>';
+  if (!Object.keys(de48).length) {
+    return '<p style="color: #9ca3af; font-style: italic; margin: 0; font-size: 12px;">Sin pedidos de 48 horas para esta fecha.</p>';
   }
-  let html = '';
-  if (hay24) html += '<h3 style="font-size: 12px; font-weight: 700; color: #065f46; margin: 10px 0 6px 0;">Pedidos de 24 horas</h3>' + htmlTablaProduccionAgrupada(de24);
-  if (hay48) html += '<h3 style="font-size: 12px; font-weight: 700; color: #1e3a8a; margin: 10px 0 6px 0;">Pedidos de 48 horas</h3>' + htmlTablaProduccionAgrupada(de48);
-  return html;
+  return '<h3 style="font-size: 12px; font-weight: 700; color: #1e3a8a; margin: 10px 0 6px 0;">Pedidos de 48 horas</h3>' + htmlTablaProduccionAgrupada(de48);
 }
 
 function htmlBloqueAgendaDespacho(fecha) {
-  return '';
+  const consolidados = consolidarProduccionAgenda(fecha, it => reglaProduccionAgenda(it) === '24h');
+  if (!Object.keys(consolidados).length) return '';
+  return `<h3 style="font-size: 12px; font-weight: 700; color: #6b21a8; margin: 10px 0 6px 0;">Encargues Clientes al Despacho</h3>${htmlTablaProduccionAgrupada(consolidados)}`;
 }
 
 function htmlBloqueAgendaPanificados(fecha) {
@@ -9378,7 +9379,7 @@ document.addEventListener("DOMContentLoaded", () => {
       iniciarControlVersionApp();
     });
 
-    const APP_VERSION = '1.24';
+    const APP_VERSION = '1.25';
 
     function mostrarVersionApp() {
       const label = document.getElementById('label-version-app');
